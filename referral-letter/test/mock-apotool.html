@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>mock apotool</title>
+<style>.cal div{height:30px;border:1px solid #ccc}.modal{position:fixed;top:40px;left:40px;background:#fff;border:1px solid #000;padding:10px;width:600px}
+.r{display:flex;gap:8px}.r span:first-child{width:100px;color:#666}</style></head><body>
+<!-- 背景のカレンダー（ほかの患者名が並ぶ：これを拾ってはいけない） -->
+<div class="cal"><div>9:00 佐藤 花子 様 定期検診</div><div>9:30 鈴木 一郎 様</div><div>住所録</div></div>
+<div class="modal x9_modalContainer">
+  <h3>患者情報</h3>
+  <div class="r"><span>診察券番号</span><span>001234</span></div>
+  <div class="r"><span>氏名</span><span>山田 太郎 様</span></div>
+  <div class="r"><span>フリガナ</span><span>ヤマダ タロウ</span></div>
+  <div class="r"><span>生年月日</span><span>昭和55年4月1日（46歳）</span></div>
+  <div class="r"><span>性別</span><span>男性</span></div>
+  <div class="r"><label for="tel">電話番号</label><input id="tel" value="090-1234-5678"></div>
+  <div class="r"><span>住所</span><span>〒123-4567 東京都世田谷区みらい1-2-3 みらいハイツ101</span></div>
+</div></body></html>
