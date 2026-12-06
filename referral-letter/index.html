@@ -31,6 +31,18 @@
   .checks label { display: flex; align-items: center; gap: 4px; font-size: 13px; }
   .checks input { width: auto; }
 
+  /* 定型文 */
+  .tplLabel { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); flex-wrap: wrap; }
+  .tplLabel .name { flex: 1; }
+  .tplLabel select { width: auto; max-width: 260px; font-size: 12px; padding: 2px 6px; }
+  .tplEdit { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 6px; }
+  .tplEdit textarea { min-height: 40px; font-size: 13px; }
+  .tplEdit .ops { display: flex; flex-direction: column; gap: 4px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 10px; flex-wrap: wrap; }
+  .tabs button { border-radius: 6px 6px 0 0; border-bottom: 0; }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #toast { position: fixed; right: 16px; top: 64px; background: #1f2a2e; color: #fff; padding: 10px 14px; border-radius: 8px; display: none; z-index: 30; max-width: 420px; }
+
   /* 紹介先のトグル */
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; min-height: 30px; }
   .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 12px; background: #fff; cursor: pointer; font-size: 13px; user-select: none; }
@@ -102,6 +114,7 @@
 <header>
   <h1>🦷 診療情報提供書</h1>
   <button id="btnNew">🆕 新規</button>
+  <button id="btnTpl">📝 定型文の編集</button>
   <button id="btnSettings">⚙ 当院の情報</button>
   <button class="primary" id="btnPrint">🖨 印刷</button>
 </header>
@@ -138,15 +151,13 @@
     <section class="card">
       <h2>内容</h2>
       <div class="f" style="margin-bottom:10px"><label>傷病名（部位を押すと歯列図で選べます）</label>
-        <div id="dxList"></div>
+        <div id="dxList"></div><datalist id="dxNames"></datalist>
         <div><button class="small" id="btnAddDx" style="margin-top:6px">＋ 傷病名を追加</button></div></div>
       <div class="grid">
-        <div class="f s6"><label style="display:flex;align-items:center;gap:8px">紹介目的
-          <select id="purposeTpl" style="width:auto;margin-left:auto;font-size:12px;padding:2px 6px"><option value="">定型文を挿入…</option></select></label>
-          <textarea id="c_purpose" rows="2"></textarea></div>
-        <div class="f s6"><label>既往歴・服薬・アレルギー</label><textarea id="c_history" rows="2"></textarea></div>
-        <div class="f s6"><label>症状経過・検査結果・治療経過</label><textarea id="c_course" rows="6"></textarea></div>
-        <div class="f s6"><label>備考</label><textarea id="c_note" rows="2"></textarea></div>
+        <div class="f s6"><div class="tplLabel" data-tpl="c_purpose"><span class="name">紹介目的</span></div><textarea id="c_purpose" rows="2"></textarea></div>
+        <div class="f s6"><div class="tplLabel" data-tpl="c_history"><span class="name">既往歴・服薬・アレルギー</span></div><textarea id="c_history" rows="2"></textarea></div>
+        <div class="f s6"><div class="tplLabel" data-tpl="c_course"><span class="name">症状経過・検査結果・治療経過</span></div><textarea id="c_course" rows="6"></textarea></div>
+        <div class="f s6"><div class="tplLabel" data-tpl="c_note"><span class="name">備考</span></div><textarea id="c_note" rows="2"></textarea></div>
         <div class="f s6"><label>添付資料</label>
           <div class="checks" id="attachChecks"></div>
           <input id="c_attach_other" placeholder="その他の添付" style="margin-top:6px"></div>
@@ -172,6 +183,23 @@
   </div>
   <div class="foot"><span class="hint" id="teethText"></span><span class="row"><button id="teethCancel">キャンセル</button><button class="primary" id="teethOk">決定</button></span></div>
 </dialog>
+
+<!-- 定型文の編集 -->
+<dialog id="dlgTpl">
+  <div class="body">
+    <h3>📝 定型文の編集 <span class="hint">内容を書き換えると、そのまま保存されます</span></h3>
+    <div class="tabs" id="tplTabs"></div>
+    <div id="tplItems"></div>
+    <button class="small" id="tplAdd">＋ 定型文を追加</button>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div class="row"><span class="hint">ほかのパソコンへ移す：</span>
+      <button class="small" id="tplExport">⬇ 定型文・紹介先・当院の情報をファイルに書き出す</button>
+      <button class="small" id="tplImportBtn">⬆ ファイルから読み込む</button><input type="file" id="tplImport" accept=".json,application/json" hidden></div>
+  </div>
+  <div class="foot"><span></span><button class="primary" id="tplClose">閉じる</button></div>
+</dialog>
+
+<div id="toast"></div>
 
 <!-- 当院の情報 -->
 <dialog id="dlgSettings">
@@ -275,7 +303,7 @@ function sitesText(sites) {
 /* =====================================================================
  * 保存
  * ===================================================================== */
-const LS = { draft: 'mrl_draft2', settings: 'mrl_settings', dests: 'mrl_dests' };
+const LS = { draft: 'mrl_draft2', settings: 'mrl_settings', dests: 'mrl_dests', tpl: 'mrl_templates' };
 const FORM_IDS = ['to_hosp', 'to_dept', 'to_doc', 'l_date', 'p_name', 'p_kana', 'p_birth', 'p_sex', 'p_tel', 'p_addr',
   'c_purpose', 'c_history', 'c_course', 'c_note', 'c_attach_other'];
 const ATTACH = ['パノラマX線写真', 'デンタルX線写真', 'CT画像データ', '口腔内写真', '検査結果'];
@@ -288,6 +316,66 @@ const PURPOSE_TPL = [
   '糖尿病の治療状況（HbA1c等）についてご教示ください。',
   '病理組織検査をお願いしたく、ご紹介いたします。',
 ];
+/* =====================================================================
+ * 定型文（欄ごとに保存。最初は下の例が入っている）
+ * ===================================================================== */
+const TPL_FIELDS = { c_purpose: '紹介目的', c_history: '既往歴・服薬', c_course: '経過', c_note: '備考', dx: '傷病名' };
+const TPL_DEFAULT = {
+  c_purpose: PURPOSE_TPL,
+  c_history: ['特記事項なし。', '高血圧症にて内服加療中。', '糖尿病にて内服加療中。', '抗血栓薬（　　）服用中。', '骨粗鬆症にて骨吸収抑制薬（　　）使用中。', 'アレルギー：なし。'],
+  c_course: [],
+  c_note: ['ご高診後、治療方針についてご教示いただけますと幸いです。', '処置後は当院にて引き続き経過観察いたします。'],
+  dx: ['智歯周囲炎', '水平埋伏智歯', '根尖性歯周炎', '歯根嚢胞', '歯根破折', '顎関節症', '白板症の疑い'],
+};
+function loadTpl() {
+  const saved = JSON.parse(localStorage.getItem(LS.tpl) || 'null') || {};
+  const t = {};
+  for (const k of Object.keys(TPL_FIELDS)) t[k] = Array.isArray(saved[k]) ? saved[k] : [...TPL_DEFAULT[k]];
+  return t;
+}
+function saveTpl(t) { localStorage.setItem(LS.tpl, JSON.stringify(t)); renderTplBars(); }
+function addTpl(field, text) {
+  text = String(text || '').trim(); if (!text) return false;
+  const t = loadTpl();
+  const had = t[field].includes(text);
+  t[field] = [text, ...t[field].filter(x => x !== text)];
+  saveTpl(t);
+  return !had;
+}
+const tplLabel = (s, n = 40) => { s = s.replace(/\n/g, ' '); return s.length > n ? s.slice(0, n) + '…' : s; };
+function renderTplBars() {
+  const t = loadTpl();
+  document.querySelectorAll('.tplLabel[data-tpl]').forEach(lab => {
+    const f = lab.dataset.tpl;
+    let bar = lab.querySelector('.bar');
+    if (!bar) { bar = document.createElement('span'); bar.className = 'bar row'; lab.appendChild(bar); }
+    bar.innerHTML = `<select data-tplsel="${f}" title="定型文を挿入"><option value="">定型文を挿入…（${t[f].length}件）</option>${t[f].map((x, i) => `<option value="${i}">${esc(tplLabel(x))}</option>`).join('')}</select>
+      <button class="small" type="button" data-tplsave="${f}" title="この欄の文章（選択している場合はその部分）を定型文に保存">☆ 定型文に保存</button>`;
+  });
+  $('dxNames').innerHTML = t.dx.map(x => `<option value="${esc(x)}">`).join('');
+}
+/** カーソルの位置に挿入（文章の途中でなければ改行してから） */
+function insertTpl(el, text) {
+  const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? el.value.length;
+  const before = el.value.slice(0, s), after = el.value.slice(e);
+  const pre = before && !/\n$/.test(before) ? '\n' : '';
+  el.value = before + pre + text + after;
+  const pos = (before + pre + text).length;
+  el.focus(); el.setSelectionRange(pos, pos);
+  refresh();
+}
+let toastTimer;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 2200); }
+
+let tplTab = 'c_purpose';
+function renderTplDialog() {
+  const t = loadTpl();
+  $('tplTabs').innerHTML = Object.entries(TPL_FIELDS).map(([k, n]) => `<button aria-selected="${k === tplTab}" data-tab="${k}">${n}（${t[k].length}）</button>`).join('');
+  $('tplItems').innerHTML = t[tplTab].length ? t[tplTab].map((x, i) => `<div class="tplEdit"><textarea data-ti="${i}" rows="${Math.min(5, x.split('\n').length + 1)}">${esc(x)}</textarea>
+      <div class="ops"><button class="small" data-up="${i}" title="上へ" ${i ? '' : 'disabled'}>↑</button><button class="small" data-tdel="${i}" title="削除">×</button></div></div>`).join('')
+    : '<p class="hint">まだありません。入力欄の「☆ 定型文に保存」か、下の「＋ 定型文を追加」で登録できます。</p>';
+}
+
 let settings = Object.assign({ clinic: 'みらい歯科・矯正歯科', doctor: '', zip: '', addr: '', tel: '', fax: '' }, JSON.parse(localStorage.getItem(LS.settings) || '{}'));
 let dxList = [{ sites: [], name: '' }];
 
@@ -366,7 +454,7 @@ function selectDest(k) {
 function renderDx() {
   $('dxList').innerHTML = dxList.map((d, i) => `<div class="dxRow">
       <button class="siteBtn" data-site="${i}" title="部位を選ぶ">${d.sites.length ? crossHTML(d.sites) : '<span class="ph">🦷 部位を選ぶ</span>'}</button>
-      <input data-dx="${i}" value="${esc(d.name)}" placeholder="例: 智歯周囲炎、水平埋伏智歯">
+      <input data-dx="${i}" value="${esc(d.name)}" list="dxNames" placeholder="例: 智歯周囲炎、水平埋伏智歯">
       <button class="small" data-dxdel="${i}" title="この行を削除">×</button></div>`).join('');
   refresh();
 }
@@ -440,7 +528,7 @@ function fitPreview() {
  * ===================================================================== */
 function init() {
   $('attachChecks').innerHTML = ATTACH.map(a => `<label><input type="checkbox" value="${a}">${a}</label>`).join('');
-  $('purposeTpl').innerHTML += PURPOSE_TPL.map(t => `<option>${esc(t)}</option>`).join('');
+  renderTplBars();
   const draft = JSON.parse(localStorage.getItem(LS.draft) || 'null');
   if (draft) setForm(draft); else renderDx();
   if (!$('l_date').value) { const d = new Date(); $('l_date').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
@@ -450,9 +538,65 @@ function init() {
   ed.addEventListener('input', e => { if (e.target.dataset.dx != null) dxList[+e.target.dataset.dx].name = e.target.value; refresh(); });
   ed.addEventListener('change', refresh);
   $('p_birth').addEventListener('blur', () => { const d = parseDateJP($('p_birth').value); if (d) { $('p_birth').value = fmtDate(d); refresh(); } });
-  $('purposeTpl').addEventListener('change', e => {
-    if (!e.target.value) return;
-    const el = $('c_purpose'); el.value = (el.value ? el.value.replace(/\n?$/, '\n') : '') + e.target.value; e.target.value = ''; refresh();
+  // 定型文：挿入・保存
+  ed.addEventListener('change', e => {
+    const f = e.target.dataset.tplsel; if (!f || e.target.value === '') return;
+    const text = loadTpl()[f][+e.target.value]; e.target.value = '';
+    if (text != null) insertTpl($(f), text);
+  }, true);
+  ed.addEventListener('mousedown', e => { if (e.target.closest('[data-tplsave]')) e.preventDefault(); }); // 選択範囲を保ったまま押せるように
+  ed.addEventListener('click', e => {
+    const b = e.target.closest('[data-tplsave]'); if (!b) return;
+    e.preventDefault();
+    const el = $(b.dataset.tplsave);
+    const sel = el.value.slice(el.selectionStart, el.selectionEnd).trim();
+    const text = sel || el.value.trim();
+    if (!text) { alert('保存する文章を入力してください（一部だけ保存したいときは、その部分を選択してから押してください）'); return; }
+    toast(addTpl(b.dataset.tplsave, text) ? `定型文に保存しました：${tplLabel(text, 24)}` : 'すでに保存されている定型文です（いちばん上に移しました）');
+  });
+
+  // 定型文の編集
+  $('btnTpl').addEventListener('click', () => { renderTplDialog(); $('dlgTpl').showModal(); });
+  $('tplClose').addEventListener('click', () => { $('dlgTpl').close(); renderTplBars(); });
+  $('tplTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tplTab = b.dataset.tab; renderTplDialog(); } });
+  $('tplItems').addEventListener('input', e => {
+    const i = e.target.dataset.ti; if (i == null) return;
+    const t = loadTpl(); t[tplTab][+i] = e.target.value; localStorage.setItem(LS.tpl, JSON.stringify(t));
+  });
+  $('tplItems').addEventListener('click', e => {
+    const t = loadTpl(), a = t[tplTab];
+    const up = e.target.closest('[data-up]'), del = e.target.closest('[data-tdel]');
+    if (up) { const i = +up.dataset.up; [a[i - 1], a[i]] = [a[i], a[i - 1]]; }
+    else if (del) { if (!confirm('この定型文を削除しますか？')) return; a.splice(+del.dataset.tdel, 1); }
+    else return;
+    t[tplTab] = a.filter(x => x.trim()); saveTpl(t); renderTplDialog();
+  });
+  $('tplAdd').addEventListener('click', () => {
+    const t = loadTpl(); t[tplTab] = t[tplTab].filter(x => x.trim()); t[tplTab].push(''); localStorage.setItem(LS.tpl, JSON.stringify(t));
+    renderTplDialog(); const all = $('tplItems').querySelectorAll('textarea'); all[all.length - 1].focus();
+  });
+  $('tplExport').addEventListener('click', () => {
+    const data = { app: 'mirai-referral-letter', version: 1, templates: loadTpl(), dests: loadDests(), settings };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = `紹介状_定型文_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  });
+  $('tplImportBtn').addEventListener('click', () => $('tplImport').click());
+  $('tplImport').addEventListener('change', async e => {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (data.app !== 'mirai-referral-letter') throw new Error('このアプリで書き出したファイルではありません');
+      if (!confirm('読み込んだ定型文・紹介先・当院の情報を、いまの内容に追加します（同じものは重ねません）。よろしいですか？')) return;
+      const t = loadTpl();
+      for (const k of Object.keys(TPL_FIELDS)) for (const x of (data.templates || {})[k] || []) if (x && !t[k].includes(x)) t[k].push(x);
+      saveTpl(t);
+      const dl = loadDests();
+      for (const d of data.dests || []) { const i = dl.findIndex(x => destKey(x) === destKey(d)); if (i < 0) dl.push(d); else dl[i].count = Math.max(dl[i].count, d.count || 0); }
+      saveDests(dl);
+      if (data.settings) { for (const k of Object.keys(data.settings)) if (!settings[k] || k === 'clinic') settings[k] = data.settings[k]; localStorage.setItem(LS.settings, JSON.stringify(settings)); }
+      renderTplDialog(); refresh(); toast('読み込みました');
+    } catch (err) { alert('読み込めませんでした：' + err.message); }
   });
 
   // 紹介先トグル
@@ -511,7 +655,14 @@ function init() {
     document.querySelectorAll('#attachChecks input').forEach(e => e.checked = false);
     dxList = [{ sites: [], name: '' }]; renderDx();
   });
-  $('btnPrint').addEventListener('click', () => { rememberDest(true); window.print(); });
+  $('btnPrint').addEventListener('click', () => {
+    rememberDest(true);
+    // 使った傷病名は候補に入れる（新しい名前だけ）
+    const t = loadTpl(); let ch = false;
+    for (const d of dxList) { const n = norm(d.name); if (n && !t.dx.includes(n)) { t.dx.unshift(n); ch = true; } }
+    if (ch) { t.dx = t.dx.slice(0, 200); saveTpl(t); }
+    window.print();
+  });
   window.addEventListener('resize', fitPreview);
 }
 function sortSites(arr) {

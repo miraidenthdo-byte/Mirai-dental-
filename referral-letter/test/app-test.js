@@ -82,6 +82,46 @@ const eq = (name, got, exp) => { const ok = JSON.stringify(got) === JSON.stringi
   const pages = require('fs').readFileSync(OUT + '/print.pdf', 'latin1').match(/\/Type\s*\/Page[^s]/g).length;
   eq('印刷は1枚', pages, 1);
 
+  // 6) 定型文：保存・挿入・選択部分だけ保存・編集・書き出し／読み込み
+  await page.emulateMedia({ media: 'screen' });
+  await page.evaluate(() => { c_course.value = ''; refresh(); });
+  await page.fill('#c_course', '消炎後、抜歯を予定しております。');
+  await page.click('[data-tplsave="c_course"]');
+  eq('欄の文章を定型文に保存', await page.evaluate(() => loadTpl().c_course), ['消炎後、抜歯を予定しております。']);
+  await page.fill('#c_course', '初診時、右下智歯部に腫脹を認めました。抗菌薬を投与しました。');
+  await page.evaluate(() => { const v = c_course.value; c_course.focus(); c_course.setSelectionRange(v.indexOf('抗菌薬'), v.length); });
+  await page.click('[data-tplsave="c_course"]');
+  eq('選択した部分だけ保存（新しいものが上）', await page.evaluate(() => loadTpl().c_course), ['抗菌薬を投与しました。', '消炎後、抜歯を予定しております。']);
+  await page.evaluate(() => { const n = c_course.value.length; c_course.setSelectionRange(n, n); });
+  await page.selectOption('[data-tplsel="c_course"]', '1');
+  eq('選んだ定型文をカーソル位置に挿入（改行して）', await page.inputValue('#c_course'), '初診時、右下智歯部に腫脹を認めました。抗菌薬を投与しました。\n消炎後、抜歯を予定しております。');
+  eq('挿入後は選択欄が元に戻る', await page.inputValue('[data-tplsel="c_course"]'), '');
+  eq('最初から入っている定型文（既往歴）', (await page.evaluate(() => loadTpl().c_history))[0], '特記事項なし。');
+  await page.click('#btnTpl'); await page.click('[data-tab="c_course"]');
+  await page.fill('[data-ti="0"]', '抗菌薬（AMPC）を投与しました。');
+  await page.click('[data-tdel="1"]');
+  await page.click('#tplAdd'); await page.keyboard.type('経過観察中です。');
+  await page.click('#tplClose');
+  eq('定型文の編集・削除・追加', await page.evaluate(() => loadTpl().c_course), ['抗菌薬（AMPC）を投与しました。', '経過観察中です。']);
+  eq('傷病名の候補（印刷で使った名前を記憶）', (await page.evaluate(() => loadTpl().dx)).includes('乳歯晩期残存'), true);
+  await page.click('#btnTpl');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#tplExport')]);
+  const exported = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
+  await page.click('#tplClose');
+  eq('書き出し', [exported.templates.c_course.length, exported.dests.length], [2, 3]);
+  const p2 = await browser.newPage(); p2.on('dialog', d => d.accept()); p2.on('pageerror', e => errors.push(e.message));
+  await p2.goto(APP); await p2.evaluate(() => localStorage.clear()); await p2.reload();
+  await p2.click('#btnTpl');
+  const f = OUT + '/export.json'; require('fs').writeFileSync(f, JSON.stringify(exported));
+  await p2.setInputFiles('#tplImport', f);
+  await p2.waitForFunction(() => loadTpl().c_course.length === 2);
+  eq('別のパソコンで読み込み', await p2.evaluate(() => [loadTpl().c_course, loadDests().length]), [['抗菌薬（AMPC）を投与しました。', '経過観察中です。'], 3]);
+  await p2.click('#tplClose');
+  await page.screenshot({ path: OUT + '/tpl.png' });
+  await page.click('#btnTpl'); await page.click('[data-tab="c_history"]');
+  await page.screenshot({ path: OUT + '/tpl-edit.png' });
+  await page.click('#tplClose');
+
   eq('ページのエラーなし', errors, []);
   await browser.close();
   console.log(fail ? `\n${fail}件 失敗` : '\nすべて成功');
