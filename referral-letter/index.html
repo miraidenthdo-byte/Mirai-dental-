@@ -2,88 +2,157 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="紹介状">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#1f7a6d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
 <title>診療情報提供書 | Mirai Dental</title>
 <style>
-  :root { --ink: #1f2a2e; --sub: #5b6b70; --line: #d5dfe1; --bg: #f3f6f6; --card: #fff; --accent: #1f7a6d; --accent-weak: #e3f1ee; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); background: var(--bg); font-size: 14px; }
-  header { display: flex; align-items: center; gap: 10px; padding: 10px 18px; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
-  header h1 { font-size: 16px; margin: 0; flex: 1; }
-  button { white-space: nowrap; font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-  button:hover { border-color: var(--accent); }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  button.small { padding: 3px 8px; font-size: 12px; }
-  main { display: grid; grid-template-columns: minmax(440px, 1fr) minmax(420px, 1fr); gap: 16px; padding: 16px; align-items: start; }
-  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
-  section.card h2 { font-size: 14px; margin: 0 0 10px; color: var(--accent); }
-  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px 10px; }
-  .f { display: flex; flex-direction: column; gap: 3px; }
-  .f > label { font-size: 12px; color: var(--sub); }
+  :root {
+    --ink: #1f2a2e; --sub: #5b6b70; --line: #d5dfe1; --bg: #f2f5f5; --card: #fff; --accent: #1f7a6d; --accent-weak: #e3f1ee;
+    --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+    --tabbar: 0px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); background: var(--bg); font-size: 15px; }
+  button, .chip, .tooth, label.pill { touch-action: manipulation; }
+  header { display: flex; align-items: center; gap: 8px; padding: calc(8px + var(--sat)) calc(14px + var(--sar)) 8px calc(14px + var(--sal)); background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 17px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button { white-space: nowrap; font: inherit; font-size: 15px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 0 14px; min-height: 44px; cursor: pointer; }
+  button:active { opacity: .7; }
+  @media (hover: hover) { button:hover { border-color: var(--accent); } }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button.small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+  button.link { border: 0; background: transparent; color: var(--accent); padding: 0 6px; }
+  .wideOnly { }
+  main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; padding: 16px calc(16px + var(--sar)) calc(24px + var(--tabbar) + var(--sab)) calc(16px + var(--sal)); align-items: start; max-width: 1500px; margin: 0 auto; }
+  .editor, .previewWrap { min-width: 0; }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+  section.card h2 { font-size: 15px; margin: 0 0 10px; color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 10px; }
+  .f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .f > label, .lab { font-size: 13px; color: var(--sub); }
   .s1 { grid-column: span 1; } .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s6 { grid-column: span 6; }
-  input, select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; background: #fff; color: var(--ink); }
-  textarea { resize: vertical; min-height: 60px; line-height: 1.6; }
-  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-weak); border-color: var(--accent); }
-  .hint { font-size: 12px; color: var(--sub); }
+  /* iOS は 16px 未満の入力欄にフォーカスすると画面を拡大するので、入力欄は 16px 以上 */
+  input, select, textarea { font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; width: 100%; background: #fff; color: var(--ink); min-height: 44px; -webkit-appearance: none; appearance: none; }
+  select { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235b6b70' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center; padding-right: 28px; }
+  input[type=date] { display: flex; align-items: center; }
+  textarea { padding: 10px; resize: vertical; min-height: 88px; line-height: 1.6; }
+  input:focus, textarea:focus, select:focus { outline: 3px solid var(--accent-weak); border-color: var(--accent); }
+  input[readonly] { background: var(--bg); }
+  .hint { font-size: 13px; color: var(--sub); }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .checks { display: flex; gap: 6px 14px; flex-wrap: wrap; }
-  .checks label { display: flex; align-items: center; gap: 4px; font-size: 13px; }
-  .checks input { width: auto; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  label.pill { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 14px; color: var(--ink); cursor: pointer; user-select: none; -webkit-user-select: none; }
+  label.pill input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; pointer-events: none; }
+  label.pill:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  label.pill.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .birth { display: grid; grid-template-columns: 92px 1fr; gap: 6px; }
+  .birthNote { font-size: 13px; color: var(--accent); min-height: 18px; }
 
   /* 定型文 */
-  .tplLabel { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); flex-wrap: wrap; }
-  .tplLabel .name { flex: 1; }
-  .tplLabel select { width: auto; max-width: 260px; font-size: 12px; padding: 2px 6px; }
-  .tplEdit { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 6px; }
-  .tplEdit textarea { min-height: 40px; font-size: 13px; }
-  .tplEdit .ops { display: flex; flex-direction: column; gap: 4px; }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 10px; flex-wrap: wrap; }
-  .tabs button { border-radius: 6px 6px 0 0; border-bottom: 0; }
+  .tplHead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tplHead .name { flex: 1; font-size: 13px; color: var(--sub); min-width: 8em; }
+  .tplEdit { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px; }
+  .tplEdit textarea { min-height: 60px; }
+  .tplEdit .ops { display: flex; flex-direction: column; gap: 6px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tabs button { flex: none; border-radius: 999px; min-height: 38px; font-size: 14px; }
   .tabs button[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
-  #toast { position: fixed; right: 16px; top: 64px; background: #1f2a2e; color: #fff; padding: 10px 14px; border-radius: 8px; display: none; z-index: 30; max-width: 420px; }
+  .pickList { display: flex; flex-direction: column; gap: 8px; }
+  .pickList button { white-space: pre-wrap; text-align: left; line-height: 1.55; padding: 10px 14px; min-height: 48px; font-size: 15px; }
+  #toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(64px + var(--sat)); background: rgba(31,42,46,.95); color: #fff; padding: 10px 16px; border-radius: 12px; display: none; z-index: 60; max-width: min(92vw, 460px); font-size: 14px; text-align: center; }
+  .banner { margin: 12px auto 0; max-width: 1500px; padding: 0 calc(16px + var(--sar)) 0 calc(16px + var(--sal)); }
+  .banner > div { background: #fff8e1; border: 1px solid #f3d27a; border-radius: 12px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; font-size: 14px; }
 
   /* 紹介先のトグル */
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; min-height: 30px; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 12px; background: #fff; cursor: pointer; font-size: 13px; user-select: none; }
-  .chip:hover { border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; min-height: 40px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 0 0 0 14px; min-height: 40px; background: #fff; cursor: pointer; font-size: 14px; user-select: none; -webkit-user-select: none; flex: none; max-width: 100%; }
+  .chip > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .chip .sub { font-size: 11px; opacity: .75; }
-  .chip .x { border: 0; background: transparent; color: inherit; padding: 0 4px; font-size: 13px; opacity: .45; }
-  .chip .x:hover { opacity: 1; }
-  .chip .cnt { font-size: 11px; opacity: .6; }
+  .chip .sub { font-size: 12px; opacity: .75; }
+  .chip .cnt { font-size: 12px; opacity: .6; }
+  .chip .x { border: 0; background: transparent; color: inherit; min-height: 38px; min-width: 36px; padding: 0; font-size: 16px; opacity: .45; border-radius: 999px; }
 
   /* 傷病名（部位＋病名） */
-  .dxRow { display: grid; grid-template-columns: 150px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); }
-  .siteBtn { min-height: 38px; display: flex; align-items: center; justify-content: center; padding: 4px 8px; }
-  .siteBtn .ph { color: var(--sub); font-size: 12px; }
+  .dxRow { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+  .siteBtn { min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 4px 8px; }
+  .siteBtn .ph { color: var(--sub); font-size: 14px; }
+  .iconBtn { min-width: 44px; padding: 0; }
 
   /* 十字の歯式 */
-  .cross { display: inline-table; border-collapse: collapse; vertical-align: middle; font-family: "Hiragino Sans", "Yu Gothic", sans-serif; line-height: 1.15; }
-  .cross td { padding: 0 3px; font-size: 13px; letter-spacing: 1px; white-space: nowrap; border: 0; }
+  .cross { display: inline-table; border-collapse: collapse; vertical-align: middle; font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; line-height: 1.15; }
+  .cross td { padding: 0 3px; font-size: 14px; letter-spacing: 1px; white-space: nowrap; border: 0; }
   .cross td.R { text-align: right; } .cross td.L { text-align: left; }
   .cross td.bR { border-right: 1.5px solid currentColor; } .cross td.bL { border-left: 1.5px solid currentColor; }
   .cross td.bB { border-bottom: 1.5px solid currentColor; } .cross td.bT { border-top: 1.5px solid currentColor; }
 
+  /* ダイアログ */
+  dialog { border: 0; border-radius: 16px; padding: 0; width: min(780px, 94vw); max-height: 90vh; max-height: 90dvh; box-shadow: 0 10px 40px rgba(0,0,0,.25); color: var(--ink); }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog .head { padding: 14px 18px 8px; display: flex; align-items: center; gap: 8px; }
+  dialog .head h3 { margin: 0; font-size: 17px; flex: 1; }
+  dialog .body { padding: 4px 18px 16px; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; flex: 1; }
+  dialog .foot { padding: 10px 18px calc(10px + var(--sab)); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
   /* 歯列図 */
-  dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(760px, 96vw); }
-  dialog .body { padding: 16px 18px; max-height: 80vh; overflow: auto; }
-  dialog .foot { padding: 10px 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
-  dialog h3 { margin: 0 0 10px; font-size: 15px; }
-  .chart { display: grid; grid-template-columns: 34px repeat(8, 34px) 6px repeat(8, 34px) 34px; gap: 4px 3px; justify-content: center; align-items: center; margin: 8px 0 12px; }
-  .chart .side { font-size: 12px; color: var(--sub); text-align: center; }
+  .chart { display: grid; grid-template-columns: 30px repeat(8, 40px) 8px repeat(8, 40px) 30px; gap: 6px 4px; justify-content: center; align-items: center; margin: 8px 0 12px; }
+  .chart .side { font-size: 13px; color: var(--sub); text-align: center; }
   .chart .mid { grid-column: 1 / -1; border-top: 2px solid var(--ink); height: 0; margin: 2px 0; }
   .chart .vbar { width: 2px; height: 100%; background: var(--ink); justify-self: center; }
-  .tooth { height: 34px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; font-size: 14px; padding: 0; }
-  .tooth.dec { font-size: 13px; color: #7a4b00; background: #fffaf0; }
+  .tooth { height: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font-size: 17px; padding: 0; min-width: 0; }
+  .tooth.dec { font-size: 15px; color: #7a4b00; background: #fffaf0; }
   .tooth.on { background: var(--accent); color: #fff; border-color: var(--accent); }
   .tooth.blank { visibility: hidden; }
-  .crossPreview { text-align: center; font-size: 20px; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 16px; background: var(--bg); border-radius: 8px; }
-  .crossPreview .cross td { font-size: 20px; }
+  /* 狭い画面（iPhone）：右上・左上・右下・左下を1段ずつ */
+  .chartQ { display: grid; grid-template-columns: 44px repeat(8, minmax(0, 1fr)); gap: 6px 4px; align-items: center; margin: 6px 0 12px; }
+  .chartQ .qlab { font-size: 13px; color: var(--sub); text-align: center; line-height: 1.2; }
+  .chartQ .mid { grid-column: 1 / -1; border-top: 2px solid var(--ink); margin: 4px 0; }
+  .chartQ .gap { visibility: hidden; }
+  .chartQ .tooth.nearMid.R { box-shadow: 3px 0 0 var(--ink); }
+  .chartQ .tooth.nearMid.L { box-shadow: -3px 0 0 var(--ink); }
+  .crossPreview { text-align: center; min-height: 64px; display: flex; align-items: center; justify-content: center; background: var(--bg); border-radius: 12px; padding: 8px; }
+  .crossPreview .cross td { font-size: 22px; }
+
+  /* 下のタブ（iPhone・縦向きの iPad） */
+  .tabbar { display: none; }
+  .previewWrap { position: sticky; top: calc(76px + var(--sat)); }
+  .previewScale { transform-origin: top left; }
+
+  @media (max-width: 1000px) {
+    :root { --tabbar: 58px; }
+    main { grid-template-columns: minmax(0, 1fr); }
+    .wideOnly { display: none !important; }
+    body.view-edit .previewWrap { display: none; }
+    body.view-preview .editor { display: none; }
+    .previewWrap { position: static; }
+    .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255,255,255,.96); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding: 0 var(--sar) var(--sab) var(--sal); }
+    .tabbar button { border: 0; background: transparent; border-radius: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--sub); padding: 0; }
+    .tabbar button .ic { font-size: 21px; line-height: 1; }
+    .tabbar button[aria-selected="true"] { color: var(--accent); font-weight: 600; }
+  }
+  @media (max-width: 640px) {
+    main { padding-left: calc(10px + var(--sal)); padding-right: calc(10px + var(--sar)); padding-top: 10px; }
+    section.card { padding: 12px 12px; border-radius: 12px; }
+    .grid > .f { grid-column: span 6; }
+    .grid > .f.half { grid-column: span 3; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-left: -12px; margin-right: -12px; padding: 0 12px 2px; scrollbar-width: none; }
+    .dxRow { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .dxRow .siteBtn { grid-column: 1 / -1; justify-content: flex-start; }
+    /* ダイアログは下からのシート */
+    dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: 92vh; max-height: 92dvh; }
+    header h1 { font-size: 16px; }
+  }
 
   /* ───── 印刷（A4） ───── */
-  .previewWrap { position: sticky; top: 70px; }
-  .previewScale { transform-origin: top left; }
   .paper { width: 210mm; min-height: 297mm; padding: 13mm 18mm 10mm; background: #fff; color: #000; font-family: "Hiragino Mincho ProN", "Yu Mincho", "MS Mincho", serif; font-size: 10.5pt; line-height: 1.6; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
   .paper .title { text-align: center; font-size: 17pt; letter-spacing: .4em; margin: 0 0 4mm; font-weight: bold; }
   .paper .date { text-align: right; }
@@ -102,22 +171,27 @@
   @media print {
     @page { size: A4; margin: 0; }
     body { background: #fff; }
-    header, .editor, dialog, .noprint { display: none !important; }
+    header, .editor, dialog, .noprint, .tabbar, .banner, #toast { display: none !important; }
+    body.view-edit .previewWrap { display: block !important; }
     main { display: block; padding: 0; }
     .previewWrap { position: static; }
     .previewScale { transform: none !important; height: auto !important; }
-    .paper { box-shadow: none; min-height: 0; }
+    .paper { box-shadow: none; min-height: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
-<body>
+<body class="view-edit">
 <header>
   <h1>🦷 診療情報提供書</h1>
-  <button id="btnNew">🆕 新規</button>
-  <button id="btnTpl">📝 定型文の編集</button>
-  <button id="btnSettings">⚙ 当院の情報</button>
+  <button class="wideOnly" id="btnNew">🆕 新規</button>
+  <button class="wideOnly" id="btnTpl">📝 定型文</button>
+  <button class="wideOnly" id="btnSettings">⚙ 設定</button>
   <button class="primary" id="btnPrint">🖨 印刷</button>
 </header>
+
+<div class="banner" id="a2hs" hidden><div><span style="font-size:22px">📲</span>
+  <span style="flex:1">ホーム画面に追加すると、アプリとして使えて定型文などが消えにくくなります。下の <b>共有ボタン（□↑）</b> →「<b>ホーム画面に追加</b>」</span>
+  <button class="small" id="a2hsClose">閉じる</button></div></div>
 
 <main>
   <div class="editor">
@@ -125,96 +199,117 @@
       <h2>紹介先</h2>
       <div class="chips" id="destChips"></div>
       <div class="grid">
-        <div class="f s3"><label>医療機関名（入力すると候補が絞り込まれます）</label><input id="to_hosp" autocomplete="off"></div>
-        <div class="f s1"><label>診療科</label><input id="to_dept" autocomplete="off"></div>
-        <div class="f s2"><label>担当医（空欄なら「ご担当」）</label><input id="to_doc" autocomplete="off"></div>
-        <div class="f s2"><label>作成日</label><input id="l_date" type="date"></div>
-        <div class="f s4"><label>敬称</label>
-          <div class="checks" style="padding-top:6px"><label><input type="radio" name="honor" value="先生 御侍史" checked>先生 御侍史</label><label><input type="radio" name="honor" value="先生 御机下">先生 御机下</label><label><input type="radio" name="honor" value="先生">先生</label></div></div>
+        <div class="f s6"><label for="to_hosp">医療機関名（入力すると候補を絞り込み）</label><input id="to_hosp" autocomplete="off" enterkeyhint="next"></div>
+        <div class="f s3 half"><label for="to_dept">診療科</label><input id="to_dept" autocomplete="off" enterkeyhint="next"></div>
+        <div class="f s3 half"><label for="to_doc">担当医（空欄で「ご担当」）</label><input id="to_doc" autocomplete="off" enterkeyhint="next"></div>
+        <div class="f s2"><label for="l_date">作成日</label><input id="l_date" type="date"></div>
+        <div class="f s4"><span class="lab">敬称</span>
+          <div class="pills"><label class="pill"><input type="radio" name="honor" value="先生 御侍史" checked>先生 御侍史</label><label class="pill"><input type="radio" name="honor" value="先生 御机下">先生 御机下</label><label class="pill"><input type="radio" name="honor" value="先生">先生</label></div></div>
       </div>
-      <div class="row" style="margin-top:8px"><button class="small" id="btnSaveDest">☆ この紹介先を候補に登録</button><span class="hint">印刷した紹介先は自動で候補に入り、よく使う順に並びます</span></div>
+      <div class="row" style="margin-top:10px"><button class="small" id="btnSaveDest">☆ この紹介先を候補に登録</button><span class="hint">印刷した紹介先は自動で候補に入り、よく使う順に並びます</span></div>
     </section>
 
     <section class="card">
       <h2>患者</h2>
       <div class="grid">
-        <div class="f s3"><label>氏名</label><input id="p_name" autocomplete="off"></div>
-        <div class="f s3"><label>フリガナ</label><input id="p_kana" autocomplete="off"></div>
-        <div class="f s2"><label>生年月日</label><input id="p_birth" placeholder="例: 1980/04/01、S55.4.1"></div>
-        <div class="f s1"><label>年齢</label><input id="p_age" readonly tabindex="-1" style="background:var(--bg)"></div>
-        <div class="f s1"><label>性別</label><select id="p_sex"><option value=""></option><option>男</option><option>女</option></select></div>
-        <div class="f s2"><label>電話番号</label><input id="p_tel" autocomplete="off"></div>
-        <div class="f s6"><label>住所</label><input id="p_addr" autocomplete="off"></div>
+        <div class="f s3"><label for="p_name">氏名</label><input id="p_name" autocomplete="off" autocorrect="off" enterkeyhint="next"></div>
+        <div class="f s3"><label for="p_kana">フリガナ</label><input id="p_kana" autocomplete="off" autocorrect="off" enterkeyhint="next"></div>
+        <div class="f s3"><label for="p_birth">生年月日（元号を選んで数字で入力）</label>
+          <div class="birth"><select id="p_era" aria-label="元号"><option>西暦</option><option>昭和</option><option>平成</option><option>令和</option><option>大正</option></select>
+            <input id="p_birth" inputmode="decimal" autocomplete="off" enterkeyhint="next"></div>
+          <div class="birthNote" id="birthNote"></div></div>
+        <div class="f s1 half"><label for="p_age">年齢</label><input id="p_age" readonly tabindex="-1"></div>
+        <div class="f s2 half"><span class="lab">性別</span>
+          <div class="pills" id="sexPills"><label class="pill"><input type="radio" name="p_sex_r" value="男">男</label><label class="pill"><input type="radio" name="p_sex_r" value="女">女</label></div>
+          <input type="hidden" id="p_sex"></div>
+        <div class="f s2"><label for="p_tel">電話番号</label><input id="p_tel" type="tel" autocomplete="off" enterkeyhint="next"></div>
+        <div class="f s4"><label for="p_addr">住所</label><input id="p_addr" autocomplete="off" enterkeyhint="done"></div>
       </div>
     </section>
 
     <section class="card">
       <h2>内容</h2>
-      <div class="f" style="margin-bottom:10px"><label>傷病名（部位を押すと歯列図で選べます）</label>
-        <div id="dxList"></div><datalist id="dxNames"></datalist>
-        <div><button class="small" id="btnAddDx" style="margin-top:6px">＋ 傷病名を追加</button></div></div>
+      <div class="f" style="margin-bottom:12px"><span class="lab">傷病名（🦷 で部位を歯列図から選択、📋 で候補から選択）</span>
+        <div id="dxList"></div>
+        <div><button class="small" id="btnAddDx" style="margin-top:8px">＋ 傷病名を追加</button></div></div>
       <div class="grid">
-        <div class="f s6"><div class="tplLabel" data-tpl="c_purpose"><span class="name">紹介目的</span></div><textarea id="c_purpose" rows="2"></textarea></div>
-        <div class="f s6"><div class="tplLabel" data-tpl="c_history"><span class="name">既往歴・服薬・アレルギー</span></div><textarea id="c_history" rows="2"></textarea></div>
-        <div class="f s6"><div class="tplLabel" data-tpl="c_course"><span class="name">症状経過・検査結果・治療経過</span></div><textarea id="c_course" rows="6"></textarea></div>
-        <div class="f s6"><div class="tplLabel" data-tpl="c_note"><span class="name">備考</span></div><textarea id="c_note" rows="2"></textarea></div>
-        <div class="f s6"><label>添付資料</label>
-          <div class="checks" id="attachChecks"></div>
-          <input id="c_attach_other" placeholder="その他の添付" style="margin-top:6px"></div>
+        <div class="f s6"><div class="tplHead" data-tpl="c_purpose"><span class="name">紹介目的</span></div><textarea id="c_purpose" rows="2"></textarea></div>
+        <div class="f s6"><div class="tplHead" data-tpl="c_history"><span class="name">既往歴・服薬・アレルギー</span></div><textarea id="c_history" rows="2"></textarea></div>
+        <div class="f s6"><div class="tplHead" data-tpl="c_course"><span class="name">症状経過・検査結果・治療経過</span></div><textarea id="c_course" rows="6"></textarea></div>
+        <div class="f s6"><div class="tplHead" data-tpl="c_note"><span class="name">備考</span></div><textarea id="c_note" rows="2"></textarea></div>
+        <div class="f s6"><span class="lab">添付資料</span>
+          <div class="pills" id="attachChecks"></div>
+          <input id="c_attach_other" placeholder="その他の添付" style="margin-top:8px" enterkeyhint="done"></div>
       </div>
     </section>
   </div>
 
   <div class="previewWrap">
-    <div class="hint noprint" style="margin-bottom:6px">印刷イメージ（A4）</div>
+    <div class="row noprint" style="margin-bottom:8px"><span class="hint" style="flex:1">印刷イメージ（A4）</span></div>
     <div class="previewScale" id="previewScale"><div class="paper" id="paper"></div></div>
   </div>
 </main>
 
+<nav class="tabbar" id="tabbar">
+  <button data-view="edit" aria-selected="true"><span class="ic">✏️</span>入力</button>
+  <button data-view="preview" aria-selected="false"><span class="ic">📄</span>プレビュー</button>
+  <button id="tabTpl"><span class="ic">📝</span>定型文</button>
+  <button id="tabSettings"><span class="ic">⚙</span>設定</button>
+  <button id="tabNew"><span class="ic">🆕</span>新規</button>
+</nav>
+
 <!-- 歯列図（部位の選択） -->
 <dialog id="dlgTeeth">
+  <div class="head"><h3>部位を選ぶ</h3><button class="small" id="teethCancel">キャンセル</button></div>
   <div class="body">
-    <h3>部位を選ぶ <span class="hint">歯を押すと選択／解除。向かって左が患者さんの右側です</span></h3>
-    <div class="row"><label class="hint" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="showDec" style="width:auto">乳歯（A〜E）も表示</label>
+    <p class="hint" style="margin:0 0 8px">歯をタップで選択／解除。患者さんに向かい合った向きです（向かって左が患者さんの右）</p>
+    <div class="row"><label class="pill" id="decPill"><input type="checkbox" id="showDec">乳歯（A〜E）</label>
       <span style="flex:1"></span>
-      <button class="small" data-q="UR,UL">上顎すべて</button><button class="small" data-q="LR,LL">下顎すべて</button><button class="small" id="teethClear">すべて解除</button></div>
-    <div class="chart" id="chart"></div>
+      <button class="small" data-q="UR,UL">上顎すべて</button><button class="small" data-q="LR,LL">下顎すべて</button><button class="small" id="teethClear">解除</button></div>
+    <div id="chart"></div>
     <div class="crossPreview" id="crossPreview"></div>
   </div>
-  <div class="foot"><span class="hint" id="teethText"></span><span class="row"><button id="teethCancel">キャンセル</button><button class="primary" id="teethOk">決定</button></span></div>
+  <div class="foot"><span class="hint" id="teethText"></span><button class="primary" id="teethOk" style="min-width:110px">決定</button></div>
+</dialog>
+
+<!-- 定型文を選ぶ（シート） -->
+<dialog id="dlgPick">
+  <div class="head"><h3 id="pickTitle">定型文</h3><button class="small" id="pickClose">閉じる</button></div>
+  <div class="body"><div class="pickList" id="pickList"></div></div>
+  <div class="foot"><span class="hint">タップすると入力欄に入ります</span><button class="small" id="pickEdit">📝 編集</button></div>
 </dialog>
 
 <!-- 定型文の編集 -->
 <dialog id="dlgTpl">
+  <div class="head"><h3>📝 定型文の編集</h3><button class="primary small" id="tplClose">閉じる</button></div>
   <div class="body">
-    <h3>📝 定型文の編集 <span class="hint">内容を書き換えると、そのまま保存されます</span></h3>
+    <p class="hint" style="margin:0 0 10px">書き換えると、そのまま保存されます</p>
     <div class="tabs" id="tplTabs"></div>
     <div id="tplItems"></div>
     <button class="small" id="tplAdd">＋ 定型文を追加</button>
-    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-    <div class="row"><span class="hint">ほかのパソコンへ移す：</span>
-      <button class="small" id="tplExport">⬇ 定型文・紹介先・当院の情報をファイルに書き出す</button>
-      <button class="small" id="tplImportBtn">⬆ ファイルから読み込む</button><input type="file" id="tplImport" accept=".json,application/json" hidden></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <p class="hint" style="margin:0 0 8px">ほかの iPhone・iPad・パソコンへ移す（定型文・紹介先の候補・当院の情報）</p>
+    <div class="row"><button class="small" id="tplExport">⬆ 書き出す（AirDrop・ファイルに保存）</button>
+      <button class="small" id="tplImportBtn">⬇ ファイルから読み込む</button><input type="file" id="tplImport" accept=".json,application/json" hidden></div>
   </div>
-  <div class="foot"><span></span><button class="primary" id="tplClose">閉じる</button></div>
 </dialog>
 
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 
 <!-- 当院の情報 -->
 <dialog id="dlgSettings">
+  <div class="head"><h3>⚙ 当院（紹介元）の情報</h3><button class="primary small" id="settingsClose">保存</button></div>
   <div class="body">
-    <h3>⚙ 当院（紹介元）の情報</h3>
     <div class="grid">
-      <div class="f s3"><label>医院名</label><input id="s_clinic"></div>
-      <div class="f s3"><label>歯科医師名</label><input id="s_doctor"></div>
-      <div class="f s2"><label>郵便番号</label><input id="s_zip"></div>
-      <div class="f s4"><label>住所</label><input id="s_addr"></div>
-      <div class="f s3"><label>電話</label><input id="s_tel"></div>
-      <div class="f s3"><label>FAX</label><input id="s_fax"></div>
+      <div class="f s3"><label for="s_clinic">医院名</label><input id="s_clinic"></div>
+      <div class="f s3"><label for="s_doctor">歯科医師名</label><input id="s_doctor" autocorrect="off"></div>
+      <div class="f s2"><label for="s_zip">郵便番号</label><input id="s_zip" inputmode="numeric"></div>
+      <div class="f s4"><label for="s_addr">住所</label><input id="s_addr"></div>
+      <div class="f s3 half"><label for="s_tel">電話</label><input id="s_tel" type="tel"></div>
+      <div class="f s3 half"><label for="s_fax">FAX</label><input id="s_fax" type="tel"></div>
     </div>
+    <p class="hint" style="margin-top:14px" id="storageNote"></p>
   </div>
-  <div class="foot"><span></span><button class="primary" id="settingsClose">保存して閉じる</button></div>
 </dialog>
 
 <script>
@@ -222,6 +317,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = s => String(s == null ? '' : s).replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ').replace(/\s+/g, ' ').trim();
+const isNarrow = () => matchMedia('(max-width: 640px)').matches;
 
 /* =====================================================================
  * 日付（西暦・和暦）と年齢
@@ -232,15 +328,27 @@ const ERAS = [
 ];
 function parseDateJP(s) {
   s = norm(s).replace(/元(?=年)/, '1');
-  let m = s.match(/(\d{4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/);
+  let m = s.match(/(\d{4})\s*[\/\-.年 ]\s*(\d{1,2})\s*[\/\-.月 ]\s*(\d{1,2})/);
   if (m) return mkDate(+m[1], +m[2], +m[3]);
-  m = s.match(/(令和|平成|昭和|大正|明治|[RHSTMrhstm])\s*(\d{1,2})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/);
+  m = s.match(/(令和|平成|昭和|大正|明治|[RHSTMrhstm])\s*(\d{1,2})\s*[\/\-.年 ]\s*(\d{1,2})\s*[\/\-.月 ]\s*(\d{1,2})/);
   if (m) { const e = ERAS.find(e => e.n === m[1] || e.a === m[1].toUpperCase()); return mkDate(e.start[0] + +m[2] - 1, +m[3], +m[4]); }
   m = s.match(/^(\d{4})(\d{2})(\d{2})$/);
   if (m) return mkDate(+m[1], +m[2], +m[3]);
   return null;
 }
-function mkDate(y, mo, d) { const dt = new Date(y, mo - 1, d); return dt.getMonth() === mo - 1 && y > 1850 ? dt : null; }
+/** 生年月日：元号を選んで「55.4.1」「550401」のように数字だけで入れられる（iPhone の数字キーボード向け） */
+function parseBirth(raw, eraName) {
+  const s = norm(raw);
+  if (!s) return null;
+  if (eraName && eraName !== '西暦' && !/[^\d.\/\- ]/.test(s)) {
+    const e = ERAS.find(x => x.n === eraName);
+    let m = s.match(/^(\d{1,2})[.\/\- ]+(\d{1,2})[.\/\- ]+(\d{1,2})$/) || s.match(/^(\d{2})(\d{2})(\d{2})$/);
+    if (m && e) return mkDate(e.start[0] + +m[1] - 1, +m[2], +m[3]);
+    return null;
+  }
+  return parseDateJP(s);
+}
+function mkDate(y, mo, d) { const dt = new Date(y, mo - 1, d); return dt.getMonth() === mo - 1 && dt.getDate() === d && y > 1850 ? dt : null; }
 function fmtDate(d) { return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`; }
 function calcAge(b, ref) {
   let a = ref.getFullYear() - b.getFullYear();
@@ -300,11 +408,12 @@ function sitesText(sites) {
   return Object.keys(QUAD).filter(k => q[k].length).map(k => QUAD[k] + q[k].join('・') + (q[k].every(t => /\d/.test(t)) ? '番' : '')).join('、');
 }
 
+
 /* =====================================================================
  * 保存
  * ===================================================================== */
-const LS = { draft: 'mrl_draft2', settings: 'mrl_settings', dests: 'mrl_dests', tpl: 'mrl_templates' };
-const FORM_IDS = ['to_hosp', 'to_dept', 'to_doc', 'l_date', 'p_name', 'p_kana', 'p_birth', 'p_sex', 'p_tel', 'p_addr',
+const LS = { draft: 'mrl_draft2', settings: 'mrl_settings', dests: 'mrl_dests', tpl: 'mrl_templates', a2hs: 'mrl_a2hs_closed' };
+const FORM_IDS = ['to_hosp', 'to_dept', 'to_doc', 'l_date', 'p_name', 'p_kana', 'p_era', 'p_birth', 'p_sex', 'p_tel', 'p_addr',
   'c_purpose', 'c_history', 'c_course', 'c_note', 'c_attach_other'];
 const ATTACH = ['パノラマX線写真', 'デンタルX線写真', 'CT画像データ', '口腔内写真', '検査結果'];
 const PURPOSE_TPL = [
@@ -316,6 +425,7 @@ const PURPOSE_TPL = [
   '糖尿病の治療状況（HbA1c等）についてご教示ください。',
   '病理組織検査をお願いしたく、ご紹介いたします。',
 ];
+
 /* =====================================================================
  * 定型文（欄ごとに保存。最初は下の例が入っている）
  * ===================================================================== */
@@ -345,35 +455,69 @@ function addTpl(field, text) {
 const tplLabel = (s, n = 40) => { s = s.replace(/\n/g, ' '); return s.length > n ? s.slice(0, n) + '…' : s; };
 function renderTplBars() {
   const t = loadTpl();
-  document.querySelectorAll('.tplLabel[data-tpl]').forEach(lab => {
-    const f = lab.dataset.tpl;
-    let bar = lab.querySelector('.bar');
-    if (!bar) { bar = document.createElement('span'); bar.className = 'bar row'; lab.appendChild(bar); }
-    bar.innerHTML = `<select data-tplsel="${f}" title="定型文を挿入"><option value="">定型文を挿入…（${t[f].length}件）</option>${t[f].map((x, i) => `<option value="${i}">${esc(tplLabel(x))}</option>`).join('')}</select>
-      <button class="small" type="button" data-tplsave="${f}" title="この欄の文章（選択している場合はその部分）を定型文に保存">☆ 定型文に保存</button>`;
+  document.querySelectorAll('.tplHead[data-tpl]').forEach(h => {
+    const f = h.dataset.tpl;
+    let bar = h.querySelector('.bar');
+    if (!bar) { bar = document.createElement('span'); bar.className = 'bar row'; h.appendChild(bar); }
+    bar.innerHTML = `<button class="small" type="button" data-tplpick="${f}">📋 定型文（${t[f].length}）</button>
+      <button class="small" type="button" data-tplsave="${f}" title="この欄の文章（選択している場合はその部分）を定型文に保存">☆ 保存</button>`;
   });
-  $('dxNames').innerHTML = t.dx.map(x => `<option value="${esc(x)}">`).join('');
+}
+/* iPhone・iPad ではボタンを押すと入力欄からフォーカスが外れるので、カーソル位置・選択範囲を覚えておく */
+const lastSel = {};
+function trackSel(e) {
+  const el = e.target;
+  if (el && el.tagName === 'TEXTAREA' && el.id) lastSel[el.id] = [el.selectionStart, el.selectionEnd];
+}
+function selOf(el) {
+  if (document.activeElement === el) return [el.selectionStart, el.selectionEnd];
+  const s = lastSel[el.id];
+  return s && s[1] <= el.value.length ? s : [el.value.length, el.value.length];
 }
 /** カーソルの位置に挿入（文章の途中でなければ改行してから） */
 function insertTpl(el, text) {
-  const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? el.value.length;
+  const [s, e] = selOf(el);
   const before = el.value.slice(0, s), after = el.value.slice(e);
   const pre = before && !/\n$/.test(before) ? '\n' : '';
   el.value = before + pre + text + after;
   const pos = (before + pre + text).length;
-  el.focus(); el.setSelectionRange(pos, pos);
+  lastSel[el.id] = [pos, pos];
   refresh();
 }
 let toastTimer;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 2200); }
+
+/* 定型文を選ぶシート：field は欄の id、または {dx: 行番号} */
+let pickTarget = null;
+function openPick(target) {
+  pickTarget = target;
+  const field = target.dx != null ? 'dx' : target;
+  const list = loadTpl()[field];
+  $('pickTitle').textContent = `定型文：${TPL_FIELDS[field]}`;
+  $('pickList').innerHTML = list.length ? list.map((x, i) => `<button data-pick="${i}">${esc(x)}</button>`).join('')
+    : '<p class="hint">まだありません。文章を入力して「☆ 保存」を押すと、ここに並びます。</p>';
+  $('dlgPick').showModal();
+  $('pickList').scrollTop = 0;
+}
+function doPick(i) {
+  const field = pickTarget.dx != null ? 'dx' : pickTarget;
+  const text = loadTpl()[field][i]; if (text == null) return;
+  if (field === 'dx') {
+    const row = dxList[pickTarget.dx];
+    row.name = row.name.trim() ? row.name.trim() + '、' + text : text;
+    renderDx();
+  } else insertTpl($(field), text);
+  $('dlgPick').close();
+  toast('入れました：' + tplLabel(text, 20));
+}
 
 let tplTab = 'c_purpose';
 function renderTplDialog() {
   const t = loadTpl();
   $('tplTabs').innerHTML = Object.entries(TPL_FIELDS).map(([k, n]) => `<button aria-selected="${k === tplTab}" data-tab="${k}">${n}（${t[k].length}）</button>`).join('');
   $('tplItems').innerHTML = t[tplTab].length ? t[tplTab].map((x, i) => `<div class="tplEdit"><textarea data-ti="${i}" rows="${Math.min(5, x.split('\n').length + 1)}">${esc(x)}</textarea>
-      <div class="ops"><button class="small" data-up="${i}" title="上へ" ${i ? '' : 'disabled'}>↑</button><button class="small" data-tdel="${i}" title="削除">×</button></div></div>`).join('')
-    : '<p class="hint">まだありません。入力欄の「☆ 定型文に保存」か、下の「＋ 定型文を追加」で登録できます。</p>';
+      <div class="ops"><button class="small iconBtn" data-up="${i}" aria-label="上へ" ${i ? '' : 'disabled'}>↑</button><button class="small iconBtn" data-tdel="${i}" aria-label="削除">🗑</button></div></div>`).join('')
+    : '<p class="hint">まだありません。入力欄の「☆ 保存」か、下の「＋ 定型文を追加」で登録できます。</p>';
 }
 
 let settings = Object.assign({ clinic: 'みらい歯科・矯正歯科', doctor: '', zip: '', addr: '', tel: '', fax: '' }, JSON.parse(localStorage.getItem(LS.settings) || '{}'));
@@ -389,14 +533,20 @@ function getForm() {
 }
 function setForm(f) {
   FORM_IDS.forEach(id => { if (f[id] != null) $(id).value = f[id]; });
+  if (!$('p_era').value) $('p_era').value = '西暦';
   if (f.honor) { const r = document.querySelector(`input[name=honor][value="${f.honor}"]`); if (r) r.checked = true; }
   document.querySelectorAll('#attachChecks input').forEach(e => e.checked = (f.attach || []).includes(e.value));
   if (Array.isArray(f.dx) && f.dx.length) dxList = f.dx;
+  syncSexPills();
   renderDx();
 }
+function syncSexPills() { document.querySelectorAll('input[name=p_sex_r]').forEach(r => r.checked = r.value === $('p_sex').value); }
+function birthDate() { return parseBirth($('p_birth').value, $('p_era').value); }
 function refresh() {
-  const b = parseDateJP($('p_birth').value);
+  const b = birthDate();
   $('p_age').value = b ? calcAge(b, letterDate()) + '歳' : '';
+  $('p_birth').placeholder = $('p_era').value === '西暦' ? '例: 1980.4.1 / 19800401' : '例: 55.4.1 / 550401';
+  $('birthNote').textContent = b ? `${fmtDate(b)}（${wareki(b)}）` : ($('p_birth').value.trim() ? '日付として読めません' : '');
   renderPaper();
   renderChips();
   localStorage.setItem(LS.draft, JSON.stringify(getForm()));
@@ -422,24 +572,21 @@ function rememberDest(countUp) {
   renderChips();
   return true;
 }
-function sortedDests() {
-  return loadDests().sort((a, b) => b.count - a.count || b.last - a.last);
-}
+function sortedDests() { return loadDests().sort((a, b) => b.count - a.count || b.last - a.last); }
 function renderChips() {
-  const cur = currentDest(), ck = destKey(cur);
+  const ck = destKey(currentDest());
   const q = norm($('to_hosp').value);
   let list = sortedDests();
-  // 入力中の文字で絞り込み（選択中のものと完全一致は除外せず表示）
   const selected = list.some(d => destKey(d) === ck);
   if (q && !selected) list = list.filter(d => (d.hosp + d.dept + d.doc).includes(q));
-  list = list.slice(0, 12);
+  list = list.slice(0, 20);
   const box = $('destChips');
   const html = list.length ? list.map(d => `<span class="chip" role="button" tabindex="0" aria-pressed="${destKey(d) === ck}" data-k="${esc(destKey(d))}">
-      <span>${esc(d.hosp)}${d.dept ? ' <span class="sub">' + esc(d.dept) + '</span>' : ''}${d.doc ? ' <span class="sub">' + esc(d.doc) + '先生</span>' : ''}</span>
-      ${d.count ? `<span class="cnt">${d.count}回</span>` : ''}<button class="x" title="候補から削除" data-del="${esc(destKey(d))}">×</button></span>`).join('')
+      <span>${esc(d.hosp)}${d.dept ? ' <span class="sub">' + esc(d.dept) + '</span>' : ''}${d.doc ? ' <span class="sub">' + esc(d.doc) + '先生</span>' : ''}${d.count ? ` <span class="cnt">${d.count}回</span>` : ''}</span>
+      <button class="x" aria-label="候補から削除" data-del="${esc(destKey(d))}">×</button></span>`).join('')
     : `<span class="hint">${q ? '一致する候補はありません（印刷すると候補に追加されます）' : 'よく使う紹介先がここに並びます。紹介先を入力して印刷するか「☆ 候補に登録」を押してください'}</span>`;
-  // 中身が同じなら描き直さない（入力欄から候補へ移るときのクリックが空振りしないように）
-  if (box.innerHTML !== html && box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+  // 中身が同じなら描き直さない（入力欄から候補へ移るときのタップが空振りしないように）
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
 }
 function selectDest(k) {
   const d = loadDests().find(x => destKey(x) === k); if (!d) return;
@@ -453,9 +600,10 @@ function selectDest(k) {
  * ===================================================================== */
 function renderDx() {
   $('dxList').innerHTML = dxList.map((d, i) => `<div class="dxRow">
-      <button class="siteBtn" data-site="${i}" title="部位を選ぶ">${d.sites.length ? crossHTML(d.sites) : '<span class="ph">🦷 部位を選ぶ</span>'}</button>
-      <input data-dx="${i}" value="${esc(d.name)}" list="dxNames" placeholder="例: 智歯周囲炎、水平埋伏智歯">
-      <button class="small" data-dxdel="${i}" title="この行を削除">×</button></div>`).join('');
+      <button class="siteBtn" data-site="${i}" aria-label="部位を選ぶ">${d.sites.length ? crossHTML(d.sites) : '<span class="ph">🦷 部位を選ぶ</span>'}</button>
+      <input data-dx="${i}" value="${esc(d.name)}" placeholder="病名（例: 智歯周囲炎）" enterkeyhint="done" autocomplete="off">
+      <button class="small iconBtn" data-dxpick="${i}" aria-label="病名の候補">📋</button>
+      <button class="small iconBtn" data-dxdel="${i}" aria-label="この行を削除">🗑</button></div>`).join('');
   refresh();
 }
 
@@ -468,17 +616,37 @@ function openTeeth(i) {
 }
 function renderChart() {
   const dec = $('showDec').checked, s = teethEdit.sites;
-  const btn = (q, t) => `<button class="tooth${/[A-E]/.test(t) ? ' dec' : ''}${s.has(q + t) ? ' on' : ''}" data-t="${q + t}" title="${QUAD[q]}${t}">${t}</button>`;
-  const blank = '<span class="tooth blank"></span>';
-  const line = (left, right, label) => `<span class="side">${label}</span>${left}<span class="vbar"></span>${right}<span class="side">${label}</span>`;
-  const perm = q => ['8', '7', '6', '5', '4', '3', '2', '1'].map(t => btn(q, t));
-  const decs = q => [blank, blank, blank, ...['E', 'D', 'C', 'B', 'A'].map(t => btn(q, t))];
-  let h = line(perm('UR').join(''), perm('UL').reverse().join(''), '上');
-  if (dec) h += line(decs('UR').join(''), decs('UL').reverse().join(''), '');
-  h += '<span class="mid"></span>';
-  if (dec) h += line(decs('LR').join(''), decs('LL').reverse().join(''), '');
-  h += line(perm('LR').join(''), perm('LL').reverse().join(''), '下');
-  $('chart').innerHTML = `<span class="side">右</span>${'<span></span>'.repeat(8)}<span></span>${'<span></span>'.repeat(8)}<span class="side">左</span>` + h;
+  $('decPill').classList.toggle('on', dec);
+  const btn = (q, t, extra = '') => `<button class="tooth${/[A-E]/.test(t) ? ' dec' : ''}${s.has(q + t) ? ' on' : ''}${extra}" data-t="${q + t}" aria-label="${QUAD[q]}${t}" aria-pressed="${s.has(q + t)}">${t}</button>`;
+  const PERM = ['8', '7', '6', '5', '4', '3', '2', '1'], DEC = ['E', 'D', 'C', 'B', 'A'];
+  let h;
+  if (isNarrow()) {
+    // iPhone：1象限を1段に（右側は 8→1 と並び、1 が正中側＝右端。左側は 1→8）
+    const gap = '<span class="tooth gap"></span>';
+    const row = (q) => {
+      const R = q[1] === 'R';
+      const perm = (R ? PERM : [...PERM].reverse()).map(t => btn(q, t, t === '1' ? ' nearMid ' + (R ? 'R' : 'L') : ''));
+      let out = `<span class="qlab">${QUAD[q]}</span>${perm.join('')}`;
+      if (dec) {
+        const d = (R ? DEC : [...DEC].reverse()).map(t => btn(q, t, t === 'A' ? ' nearMid ' + (R ? 'R' : 'L') : ''));
+        out += `<span class="qlab" style="font-size:11px">乳歯</span>` + (R ? gap.repeat(3) + d.join('') : d.join('') + gap.repeat(3));
+      }
+      return out;
+    };
+    h = `<div class="chartQ">${row('UR')}${row('UL')}<span class="mid"></span>${row('LR')}${row('LL')}</div>`;
+  } else {
+    const blank = '<span class="tooth blank"></span>';
+    const line = (left, right, label) => `<span class="side">${label}</span>${left}<span class="vbar"></span>${right}<span class="side">${label}</span>`;
+    const perm = q => PERM.map(t => btn(q, t));
+    const decs = q => [blank, blank, blank, ...DEC.map(t => btn(q, t))];
+    let c = line(perm('UR').join(''), perm('UL').reverse().join(''), '上');
+    if (dec) c += line(decs('UR').join(''), decs('UL').reverse().join(''), '');
+    c += '<span class="mid"></span>';
+    if (dec) c += line(decs('LR').join(''), decs('LL').reverse().join(''), '');
+    c += line(perm('LR').join(''), perm('LL').reverse().join(''), '下');
+    h = `<div class="chart"><span class="side">右</span>${'<span></span>'.repeat(17)}<span class="side">左</span>${c}</div>`;
+  }
+  $('chart').innerHTML = h;
   const arr = [...s];
   $('crossPreview').innerHTML = arr.length ? crossHTML(arr) : '<span class="hint">歯を選ぶとここに十字の歯式が出ます</span>';
   $('teethText').textContent = arr.length ? sitesText(arr) : '';
@@ -488,7 +656,7 @@ function renderChart() {
  * 印刷イメージ
  * ===================================================================== */
 function renderPaper() {
-  const f = getForm(), s = settings, d = letterDate(), b = parseDateJP(f.p_birth);
+  const f = getForm(), s = settings, d = letterDate(), b = birthDate();
   const nl = v => esc(v).replace(/\n/g, '<br>');
   const attach = [...f.attach, ...(f.c_attach_other ? [f.c_attach_other] : [])];
   const dxs = dxList.filter(x => x.sites.length || norm(x.name));
@@ -519,45 +687,114 @@ function renderPaper() {
 }
 function fitPreview() {
   const wrap = document.querySelector('.previewWrap'), sc = $('previewScale'), paper = $('paper');
+  if (!wrap.clientWidth) return; // 非表示のとき（iPhone の入力画面）は計算しない
   const k = Math.min(1, wrap.clientWidth / paper.offsetWidth);
   sc.style.transform = `scale(${k})`; sc.style.height = paper.offsetHeight * k + 'px';
 }
+
+
+/* =====================================================================
+ * 画面の切り替え（iPhone・縦向き iPad：入力／プレビュー）
+ * ===================================================================== */
+function setView(v) {
+  document.body.classList.toggle('view-edit', v === 'edit');
+  document.body.classList.toggle('view-preview', v === 'preview');
+  document.querySelectorAll('#tabbar [data-view]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
+  if (v === 'preview') { renderPaper(); window.scrollTo(0, 0); }
+}
+
+/* 書き出し：iPhone・iPad では共有シート（AirDrop・ファイルに保存）、それ以外はダウンロード */
+async function exportData() {
+  const data = { app: 'mirai-referral-letter', version: 1, templates: loadTpl(), dests: loadDests(), settings };
+  const name = `紹介状_定型文_${new Date().toISOString().slice(0, 10)}.json`;
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '紹介状アプリの定型文' }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+async function importData(file) {
+  const data = JSON.parse(await file.text());
+  if (data.app !== 'mirai-referral-letter') throw new Error('このアプリで書き出したファイルではありません');
+  if (!confirm('読み込んだ定型文・紹介先・当院の情報を、いまの内容に追加します（同じものは重ねません）。よろしいですか？')) return false;
+  const t = loadTpl();
+  for (const k of Object.keys(TPL_FIELDS)) for (const x of (data.templates || {})[k] || []) if (x && !t[k].includes(x)) t[k].push(x);
+  saveTpl(t);
+  const dl = loadDests();
+  for (const d of data.dests || []) { const i = dl.findIndex(x => destKey(x) === destKey(d)); if (i < 0) dl.push(d); else dl[i].count = Math.max(dl[i].count, d.count || 0); }
+  saveDests(dl);
+  if (data.settings) { for (const k of Object.keys(data.settings)) if (!settings[k] || k === 'clinic') settings[k] = data.settings[k]; localStorage.setItem(LS.settings, JSON.stringify(settings)); }
+  return true;
+}
+
+/* ホーム画面に追加されているか（iOS の Safari は、ホーム画面に追加しないと長く使わないサイトのデータを消すことがある） */
+const isStandalone = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /* =====================================================================
  * 初期化
  * ===================================================================== */
 function init() {
-  $('attachChecks').innerHTML = ATTACH.map(a => `<label><input type="checkbox" value="${a}">${a}</label>`).join('');
+  $('attachChecks').innerHTML = ATTACH.map(a => `<label class="pill"><input type="checkbox" value="${a}">${a}</label>`).join('');
   renderTplBars();
   const draft = JSON.parse(localStorage.getItem(LS.draft) || 'null');
-  if (draft) setForm(draft); else renderDx();
+  if (draft) {
+    // 以前の形式（元号なしの生年月日）もそのまま読めるように
+    if (!draft.p_era) draft.p_era = '西暦';
+    setForm(draft);
+  } else { $('p_era').value = '西暦'; renderDx(); }
   if (!$('l_date').value) { const d = new Date(); $('l_date').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   refresh();
 
   const ed = document.querySelector('.editor');
-  ed.addEventListener('input', e => { if (e.target.dataset.dx != null) dxList[+e.target.dataset.dx].name = e.target.value; refresh(); });
+  ed.addEventListener('input', e => { if (e.target.dataset.dx != null) dxList[+e.target.dataset.dx].name = e.target.value; trackSel(e); refresh(); });
   ed.addEventListener('change', refresh);
-  $('p_birth').addEventListener('blur', () => { const d = parseDateJP($('p_birth').value); if (d) { $('p_birth').value = fmtDate(d); refresh(); } });
-  // 定型文：挿入・保存
-  ed.addEventListener('change', e => {
-    const f = e.target.dataset.tplsel; if (!f || e.target.value === '') return;
-    const text = loadTpl()[f][+e.target.value]; e.target.value = '';
-    if (text != null) insertTpl($(f), text);
-  }, true);
-  ed.addEventListener('mousedown', e => { if (e.target.closest('[data-tplsave]')) e.preventDefault(); }); // 選択範囲を保ったまま押せるように
+  ['keyup', 'click', 'select', 'blur', 'focusout'].forEach(t => ed.addEventListener(t, trackSel, true));
+  document.addEventListener('selectionchange', () => { const a = document.activeElement; if (a && a.tagName === 'TEXTAREA') trackSel({ target: a }); });
+  document.querySelectorAll('input[name=p_sex_r]').forEach(r => r.addEventListener('click', () => {
+    // もう一度タップすると解除
+    if ($('p_sex').value === r.value) { $('p_sex').value = ''; r.checked = false; } else $('p_sex').value = r.value;
+    refresh();
+  }));
+  $('p_era').addEventListener('change', () => {
+    // 元号を切り替えたら、読める日付を新しい元号の形に書き直す
+    const raw = $('p_birth').value, prevEra = $('p_era').dataset.prev || '西暦';
+    const d = parseBirth(raw, prevEra);
+    if (d) {
+      const e = $('p_era').value;
+      if (e === '西暦') $('p_birth').value = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+      else { const er = ERAS.find(x => x.n === e); const y = d.getFullYear() - er.start[0] + 1; if (y >= 1) $('p_birth').value = `${y}.${d.getMonth() + 1}.${d.getDate()}`; }
+    }
+    $('p_era').dataset.prev = $('p_era').value; refresh();
+  });
+  $('p_era').dataset.prev = $('p_era').value;
+
+  // 定型文：選ぶ・保存
+  ed.addEventListener('pointerdown', e => { if (e.target.closest('[data-tplsave],[data-tplpick]')) e.preventDefault(); }); // 選択範囲を保ったまま押せるように
   ed.addEventListener('click', e => {
+    const pk = e.target.closest('[data-tplpick]');
+    if (pk) { e.preventDefault(); openPick(pk.dataset.tplpick); return; }
     const b = e.target.closest('[data-tplsave]'); if (!b) return;
     e.preventDefault();
     const el = $(b.dataset.tplsave);
-    const sel = el.value.slice(el.selectionStart, el.selectionEnd).trim();
+    const [s0, s1] = selOf(el);
+    const sel = el.value.slice(s0, s1).trim();
     const text = sel || el.value.trim();
     if (!text) { alert('保存する文章を入力してください（一部だけ保存したいときは、その部分を選択してから押してください）'); return; }
-    toast(addTpl(b.dataset.tplsave, text) ? `定型文に保存しました：${tplLabel(text, 24)}` : 'すでに保存されている定型文です（いちばん上に移しました）');
+    toast(addTpl(b.dataset.tplsave, text) ? `定型文に保存しました：${tplLabel(text, 20)}` : 'すでに保存されている定型文です（いちばん上に移しました）');
+  });
+  $('pickList').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) doPick(+b.dataset.pick); });
+  $('pickClose').addEventListener('click', () => $('dlgPick').close());
+  $('pickEdit').addEventListener('click', () => {
+    tplTab = pickTarget.dx != null ? 'dx' : pickTarget; $('dlgPick').close(); renderTplDialog(); $('dlgTpl').showModal();
   });
 
   // 定型文の編集
-  $('btnTpl').addEventListener('click', () => { renderTplDialog(); $('dlgTpl').showModal(); });
-  $('tplClose').addEventListener('click', () => { $('dlgTpl').close(); renderTplBars(); });
+  const openTplEditor = () => { renderTplDialog(); $('dlgTpl').showModal(); };
+  $('btnTpl').addEventListener('click', openTplEditor); $('tabTpl').addEventListener('click', openTplEditor);
+  $('tplClose').addEventListener('click', () => { const t = loadTpl(); for (const k in t) t[k] = t[k].filter(x => x.trim()); saveTpl(t); $('dlgTpl').close(); });
   $('tplTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tplTab = b.dataset.tab; renderTplDialog(); } });
   $('tplItems').addEventListener('input', e => {
     const i = e.target.dataset.ti; if (i == null) return;
@@ -575,28 +812,12 @@ function init() {
     const t = loadTpl(); t[tplTab] = t[tplTab].filter(x => x.trim()); t[tplTab].push(''); localStorage.setItem(LS.tpl, JSON.stringify(t));
     renderTplDialog(); const all = $('tplItems').querySelectorAll('textarea'); all[all.length - 1].focus();
   });
-  $('tplExport').addEventListener('click', () => {
-    const data = { app: 'mirai-referral-letter', version: 1, templates: loadTpl(), dests: loadDests(), settings };
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    a.download = `紹介状_定型文_${new Date().toISOString().slice(0, 10)}.json`; a.click();
-  });
+  $('tplExport').addEventListener('click', exportData);
   $('tplImportBtn').addEventListener('click', () => $('tplImport').click());
   $('tplImport').addEventListener('change', async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-    try {
-      const data = JSON.parse(await file.text());
-      if (data.app !== 'mirai-referral-letter') throw new Error('このアプリで書き出したファイルではありません');
-      if (!confirm('読み込んだ定型文・紹介先・当院の情報を、いまの内容に追加します（同じものは重ねません）。よろしいですか？')) return;
-      const t = loadTpl();
-      for (const k of Object.keys(TPL_FIELDS)) for (const x of (data.templates || {})[k] || []) if (x && !t[k].includes(x)) t[k].push(x);
-      saveTpl(t);
-      const dl = loadDests();
-      for (const d of data.dests || []) { const i = dl.findIndex(x => destKey(x) === destKey(d)); if (i < 0) dl.push(d); else dl[i].count = Math.max(dl[i].count, d.count || 0); }
-      saveDests(dl);
-      if (data.settings) { for (const k of Object.keys(data.settings)) if (!settings[k] || k === 'clinic') settings[k] = data.settings[k]; localStorage.setItem(LS.settings, JSON.stringify(settings)); }
-      renderTplDialog(); refresh(); toast('読み込みました');
-    } catch (err) { alert('読み込めませんでした：' + err.message); }
+    try { if (await importData(file)) { renderTplDialog(); refresh(); toast('読み込みました'); } }
+    catch (err) { alert('読み込めませんでした：' + err.message); }
   });
 
   // 紹介先トグル
@@ -611,15 +832,20 @@ function init() {
     const c = e.target.closest('.chip'); if (c) selectDest(c.dataset.k);
   });
   $('destChips').addEventListener('keydown', e => { const c = e.target.closest('.chip'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectDest(c.dataset.k); } });
-  $('btnSaveDest').addEventListener('click', () => { if (!rememberDest(false)) alert('医療機関名を入力してください'); });
+  $('btnSaveDest').addEventListener('click', () => { if (rememberDest(false)) toast('候補に登録しました'); else alert('医療機関名を入力してください'); });
 
   // 傷病名
   $('dxList').addEventListener('click', e => {
     const sb = e.target.closest('[data-site]'); if (sb) return openTeeth(+sb.dataset.site);
+    const pk = e.target.closest('[data-dxpick]'); if (pk) return openPick({ dx: +pk.dataset.dxpick });
     const del = e.target.closest('[data-dxdel]');
-    if (del) { dxList.splice(+del.dataset.dxdel, 1); if (!dxList.length) dxList.push({ sites: [], name: '' }); renderDx(); }
+    if (del) {
+      const i = +del.dataset.dxdel;
+      if ((dxList[i].name || dxList[i].sites.length) && !confirm('この傷病名を削除しますか？')) return;
+      dxList.splice(i, 1); if (!dxList.length) dxList.push({ sites: [], name: '' }); renderDx();
+    }
   });
-  $('btnAddDx').addEventListener('click', () => { dxList.push({ sites: [], name: '' }); renderDx(); $('dxList').querySelector(`[data-dx="${dxList.length - 1}"]`).focus(); });
+  $('btnAddDx').addEventListener('click', () => { dxList.push({ sites: [], name: '' }); renderDx(); openTeeth(dxList.length - 1); });
 
   // 歯列図
   $('chart').addEventListener('click', e => {
@@ -637,39 +863,69 @@ function init() {
   $('teethOk').addEventListener('click', () => {
     dxList[teethEdit.index].sites = sortSites([...teethEdit.sites]);
     $('dlgTeeth').close(); renderDx();
-    const inp = $('dxList').querySelector(`[data-dx="${teethEdit.index}"]`); if (inp && !inp.value) inp.focus();
   });
 
   // 当院の情報
   const SM = { s_clinic: 'clinic', s_doctor: 'doctor', s_zip: 'zip', s_addr: 'addr', s_tel: 'tel', s_fax: 'fax' };
-  $('btnSettings').addEventListener('click', () => { for (const [id, k] of Object.entries(SM)) $(id).value = settings[k] || ''; $('dlgSettings').showModal(); });
+  const openSettings = () => {
+    for (const [id, k] of Object.entries(SM)) $(id).value = settings[k] || '';
+    $('storageNote').textContent = isIOS() && !isStandalone()
+      ? '⚠ 定型文・紹介先・当院の情報はこの端末に保存されます。Safari のままだと、しばらく使わないと消えることがあるので、ホーム画面に追加して使ってください。'
+      : '定型文・紹介先・当院の情報はこの端末に保存されます。ほかの端末へは「定型文」の書き出し・読み込みで移せます。';
+    $('dlgSettings').showModal();
+  };
+  $('btnSettings').addEventListener('click', openSettings); $('tabSettings').addEventListener('click', openSettings);
   $('settingsClose').addEventListener('click', () => {
     for (const [id, k] of Object.entries(SM)) settings[k] = $(id).value;
-    localStorage.setItem(LS.settings, JSON.stringify(settings)); $('dlgSettings').close(); renderPaper();
+    localStorage.setItem(LS.settings, JSON.stringify(settings)); $('dlgSettings').close(); renderPaper(); toast('保存しました');
   });
 
-  $('btnNew').addEventListener('click', () => {
+  const newLetter = () => {
     if (!confirm('入力中の内容を消して、新しい紹介状を作りますか？')) return;
     const keepDate = $('l_date').value;
-    FORM_IDS.forEach(id => $(id).value = ''); $('l_date').value = keepDate;
+    FORM_IDS.forEach(id => $(id).value = ''); $('l_date').value = keepDate; $('p_era').value = '西暦'; $('p_era').dataset.prev = '西暦';
     document.querySelectorAll('#attachChecks input').forEach(e => e.checked = false);
-    dxList = [{ sites: [], name: '' }]; renderDx();
-  });
+    syncSexPills();
+    dxList = [{ sites: [], name: '' }]; renderDx(); setView('edit'); window.scrollTo(0, 0);
+  };
+  $('btnNew').addEventListener('click', newLetter); $('tabNew').addEventListener('click', newLetter);
   $('btnPrint').addEventListener('click', () => {
+    if (document.activeElement) document.activeElement.blur();
     rememberDest(true);
     // 使った傷病名は候補に入れる（新しい名前だけ）
     const t = loadTpl(); let ch = false;
     for (const d of dxList) { const n = norm(d.name); if (n && !t.dx.includes(n)) { t.dx.unshift(n); ch = true; } }
     if (ch) { t.dx = t.dx.slice(0, 200); saveTpl(t); }
-    window.print();
+    renderPaper();
+    setTimeout(() => window.print(), 50);
   });
-  window.addEventListener('resize', fitPreview);
+  document.querySelectorAll('#tabbar [data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+  // ダイアログの外（暗い部分）をタップしたら閉じる
+  document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {
+    if (e.target !== d) return;
+    const r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+  }));
+  let lastNarrow = isNarrow();
+  window.addEventListener('resize', () => {
+    fitPreview();
+    if (isNarrow() !== lastNarrow) { lastNarrow = isNarrow(); if ($('dlgTeeth').open) renderChart(); }
+  });
+
+  // ホーム画面への追加の案内（iPhone・iPad の Safari で、まだ追加していないとき）
+  if (isIOS() && !isStandalone() && !localStorage.getItem(LS.a2hs)) $('a2hs').hidden = false;
+  $('a2hsClose').addEventListener('click', () => { $('a2hs').hidden = true; localStorage.setItem(LS.a2hs, '1'); });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  // オフラインでも開けるように（https で開いたときだけ）
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 function sortSites(arr) {
   const qo = ['UR', 'UL', 'LR', 'LL'];
   return arr.sort((a, b) => qo.indexOf(a.slice(0, 2)) - qo.indexOf(b.slice(0, 2)) || TOOTH_ORDER.indexOf(a.slice(2)) - TOOTH_ORDER.indexOf(b.slice(2)));
 }
 init();
+
 </script>
 </body>
 </html>

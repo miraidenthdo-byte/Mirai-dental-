@@ -37,8 +37,8 @@ const eq = (name, got, exp) => { const ok = JSON.stringify(got) === JSON.stringi
   eq('歯列図の表示', await page.textContent('#teethText'), '右下7・8番');
   await page.click('#teethOk');
   await page.fill('[data-dx="0"]', '智歯周囲炎、水平埋伏智歯');
-  await page.click('#btnAddDx');
-  await page.click('[data-site="1"]'); await page.check('#showDec'); await page.click('[data-t="ULC"]'); await page.click('#teethOk');
+  await page.click('#btnAddDx'); // 追加すると歯列図が開く
+  await page.click('#decPill'); await page.click('[data-t="ULC"]'); await page.click('#teethOk');
   await page.fill('[data-dx="1"]', '乳歯晩期残存');
   eq('傷病名の行', await page.evaluate(() => dxList), [{ sites: ['LR7', 'LR8'], name: '智歯周囲炎、水平埋伏智歯' }, { sites: ['ULC'], name: '乳歯晩期残存' }]);
 
@@ -48,7 +48,7 @@ const eq = (name, got, exp) => { const ok = JSON.stringify(got) === JSON.stringi
   await use('みらい市民病院', '歯科口腔外科', 1);
   await use('〇〇大学病院', '口腔外科', 3);
   await use('さくら内科クリニック', '内科', 2);
-  const chips = () => page.$$eval('#destChips .chip', cs => cs.map(c => c.querySelector('span').textContent.trim().replace(/\s+/g, ' ') + (c.getAttribute('aria-pressed') === 'true' ? '★' : '')));
+  const chips = () => page.$$eval('#destChips .chip', cs => cs.map(c => c.querySelector('span').textContent.trim().replace(/\s+/g, ' ').replace(/ \d+回$/, '') + (c.getAttribute('aria-pressed') === 'true' ? '★' : '')));
   eq('よく使う順に並ぶ（選択中に★）', await chips(), ['〇〇大学病院 口腔外科', 'さくら内科クリニック 内科★', 'みらい市民病院 歯科口腔外科']);
   await page.fill('#to_hosp', ''); await page.fill('#to_dept', '');
   await page.fill('#to_hosp', 'みらい');
@@ -74,7 +74,7 @@ const eq = (name, got, exp) => { const ok = JSON.stringify(got) === JSON.stringi
   eq('開き直しても残る', await page.evaluate(() => [p_name.value, dxList[0].sites]), ['山田 太郎', ['LR7', 'LR8']]);
   await page.evaluate(() => { settings.doctor = '未来 太郎'; renderPaper(); });
   await page.screenshot({ path: OUT + '/screen.png' });
-  await page.click('[data-site="0"]'); await page.check('#showDec');
+  await page.click('[data-site="0"]'); await page.click('#decPill');
   await page.screenshot({ path: OUT + '/teeth.png' });
   await page.click('#teethCancel');
   await page.emulateMedia({ media: 'print' });
@@ -93,9 +93,12 @@ const eq = (name, got, exp) => { const ok = JSON.stringify(got) === JSON.stringi
   await page.click('[data-tplsave="c_course"]');
   eq('選択した部分だけ保存（新しいものが上）', await page.evaluate(() => loadTpl().c_course), ['抗菌薬を投与しました。', '消炎後、抜歯を予定しております。']);
   await page.evaluate(() => { const n = c_course.value.length; c_course.setSelectionRange(n, n); });
-  await page.selectOption('[data-tplsel="c_course"]', '1');
+  await page.click('[data-tplpick="c_course"]');
+  await page.click('#pickList [data-pick="1"]');
   eq('選んだ定型文をカーソル位置に挿入（改行して）', await page.inputValue('#c_course'), '初診時、右下智歯部に腫脹を認めました。抗菌薬を投与しました。\n消炎後、抜歯を予定しております。');
-  eq('挿入後は選択欄が元に戻る', await page.inputValue('[data-tplsel="c_course"]'), '');
+  eq('挿入後はシートが閉じる', await page.evaluate(() => $('dlgPick').open), false);
+  await page.click('[data-dxpick="1"]'); await page.click('#pickList [data-pick="2"]');
+  eq('病名を候補から選ぶ（読点でつなぐ）', await page.inputValue('[data-dx="1"]'), '乳歯晩期残存、' + (await page.evaluate(() => loadTpl().dx[2])));
   eq('最初から入っている定型文（既往歴）', (await page.evaluate(() => loadTpl().c_history))[0], '特記事項なし。');
   await page.click('#btnTpl'); await page.click('[data-tab="c_course"]');
   await page.fill('[data-ti="0"]', '抗菌薬（AMPC）を投与しました。');
@@ -121,6 +124,50 @@ const eq = (name, got, exp) => { const ok = JSON.stringify(got) === JSON.stringi
   await page.click('#btnTpl'); await page.click('[data-tab="c_history"]');
   await page.screenshot({ path: OUT + '/tpl-edit.png' });
   await page.click('#tplClose');
+
+  // 7) 生年月日：元号＋数字だけ（iPhone の数字キーボード）
+  eq('元号＋数字', await page.evaluate(() => [parseBirth('55.4.1', '昭和'), parseBirth('550401', '昭和'), parseBirth('2.11.3', '平成'), parseBirth('19800401', '西暦'), parseBirth('S55.4.1', '西暦'), parseBirth('55.2.30', '昭和')].map(d => d && fmtDate(d))),
+    ['1980/04/01', '1980/04/01', '1990/11/03', '1980/04/01', '1980/04/01', null]);
+  await page.selectOption('#p_era', '西暦'); await page.fill('#p_birth', '1980.4.1');
+  await page.selectOption('#p_era', '昭和');
+  eq('元号を切り替えると書き直す', [await page.inputValue('#p_birth'), await page.inputValue('#p_age')], ['55.4.1', '46歳']);
+
+  // 8) iPhone・iPad
+  const { devices } = require('playwright');
+  for (const [name, dev] of [['iPhone 13', devices['iPhone 13']], ['iPad（縦）', devices['iPad Pro 11']], ['iPad（横）', devices['iPad Pro 11 landscape']]]) {
+    const ctx = await browser.newContext({ ...dev, deviceScaleFactor: 2 });
+    const m = await ctx.newPage(); m.on('pageerror', e => errors.push(name + ': ' + e.message)); m.on('dialog', d => d.accept());
+    await m.goto(APP);
+    await m.evaluate(() => {
+      localStorage.setItem('mrl_dests', JSON.stringify([{ hosp: '〇〇大学病院', dept: '口腔外科', doc: '', count: 5, last: 1 }, { hosp: 'さくら内科クリニック', dept: '内科', doc: '', count: 2, last: 1 }, { hosp: 'みらい市民病院', dept: '歯科口腔外科', doc: '', count: 1, last: 1 }]));
+      localStorage.setItem('mrl_draft2', JSON.stringify({ to_hosp: '〇〇大学病院', to_dept: '口腔外科', p_name: '山田 太郎', p_kana: 'ヤマダ タロウ', p_era: '昭和', p_birth: '55.4.1', p_sex: '男', p_addr: '東京都世田谷区みらい1-2-3', c_purpose: '上記の診断にて抜歯をお願いしたく、ご紹介いたします。', c_course: '右下8番の水平埋伏を認めます。', dx: [{ sites: ['LR7', 'LR8'], name: '智歯周囲炎' }] }));
+    });
+    await m.reload();
+    const tag = name.replace(/[（）]/g, '_');
+    const vw = await m.evaluate(() => innerWidth);
+    eq(`${name}: 横にはみ出さない`, await m.evaluate(() => document.documentElement.scrollWidth <= screen.width && innerWidth <= screen.width), true);
+    eq(`${name}: 入力欄の文字は16px以上（タップで拡大されない）`, await m.evaluate(() => [...document.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea,select')].filter(e => e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.id)), []);
+    eq(`${name}: ボタンは押しやすい高さ（36px以上）`, await m.evaluate(() => [...document.querySelectorAll('button,.chip,label.pill')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 36).map(e => e.id || e.textContent.trim().slice(0, 8))), []);
+    eq(`${name}: 性別ボタンに反映`, await m.evaluate(() => document.querySelector('input[name=p_sex_r]:checked')?.value), '男');
+    await m.screenshot({ path: `${OUT}/${tag}-edit.png` });
+    if (vw <= 1000) {
+      await m.click('#tabbar [data-view="preview"]');
+      eq(`${name}: プレビューに切り替え`, await m.evaluate(() => [getComputedStyle(document.querySelector('.editor')).display, document.querySelector('.previewWrap').getBoundingClientRect().width > 0]), ['none', true]);
+      await m.screenshot({ path: `${OUT}/${tag}-preview.png` });
+      await m.click('#tabbar [data-view="edit"]');
+    }
+    await m.click('[data-site="0"]');
+    const tw = await m.evaluate(() => Math.min(...[...document.querySelectorAll('#chart .tooth:not(.gap):not(.blank)')].map(b => b.getBoundingClientRect().width)));
+    eq(`${name}: 歯列図の歯は幅32px以上`, tw >= 32, true);
+    await m.tap('[data-t="LR6"]');
+    eq(`${name}: 歯をタップで選択`, await m.textContent('#teethText'), '右下6〜8番'.replace('6〜8', '6・7・8'));
+    await m.screenshot({ path: `${OUT}/${tag}-teeth.png` });
+    await m.click('#teethCancel');
+    await m.click('[data-tplpick="c_purpose"]');
+    await m.screenshot({ path: `${OUT}/${tag}-pick.png` });
+    await m.click('#pickClose');
+    await ctx.close();
+  }
 
   eq('ページのエラーなし', errors, []);
   await browser.close();
