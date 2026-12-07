@@ -707,6 +707,8 @@ function setView(v) {
 async function exportData() {
   const data = { app: 'mirai-referral-letter', version: 1, templates: loadTpl(), dests: loadDests(), settings };
   const name = `紹介状_定型文_${new Date().toISOString().slice(0, 10)}.json`;
+  // iPad アプリの中では、アプリの共有画面（AirDrop・ファイルに保存）で書き出す
+  if (window.__nativeShare) { window.__nativeShare(name, JSON.stringify(data, null, 2)); return; }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   try {
     const file = new File([blob], name, { type: 'application/json' });
@@ -730,7 +732,7 @@ async function importData(file) {
 }
 
 /* ホーム画面に追加されているか（iOS の Safari は、ホーム画面に追加しないと長く使わないサイトのデータを消すことがある） */
-const isStandalone = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const isStandalone = () => window.__NATIVE_APP__ === true || window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /* =====================================================================
