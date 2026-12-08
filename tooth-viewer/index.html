@@ -867,13 +867,13 @@ function supSign() { const d = S.vol && S.vol.dirs; return d && d[2] && d[2][2] 
 function detectOcclusion(p) {
   const v = S.vol, sg = supSign(), [x0, y0, z0] = p.map(Math.round);
   const rx = Math.ceil(5 / v.sx), ry = Math.ceil(5 / v.sy), span = Math.round(30 / v.sz);
-  const hardTh = v.p01 + 0.5 * (v.p999 - v.p01);
+  const hardTh = v.p01 + 0.5 * (v.p999 - v.p01), mcapO = v.metal && !window.OCC_OLD ? v.p999 * 1.15 : Infinity;
   const zA = Math.max(0, z0 - span), zB = Math.min(v.nz - 1, z0 + span);
   const cv = [];
   for (let z = zA; z <= zB; z += 2) { const sl = v.slices[z];
-    for (let y = Math.max(0, y0 - ry); y <= Math.min(v.ny - 1, y0 + ry); y += 2) for (let x = Math.max(0, x0 - rx); x <= Math.min(v.nx - 1, x0 + rx); x += 2) { const q = sl[y * v.nx + x]; if (q > hardTh) cv.push(q); } }
+    for (let y = Math.max(0, y0 - ry); y <= Math.min(v.ny - 1, y0 + ry); y += 2) for (let x = Math.max(0, x0 - rx); x <= Math.min(v.nx - 1, x0 + rx); x += 2) { const q = sl[y * v.nx + x]; if (q > hardTh && q <= mcapO) cv.push(q); } }
   if (cv.length < 200) return null;
-  // エナメル質のしきい値：硬組織を3群（骨／象牙質／エナメル質）に分けた上側の境目
+  // エナメル質のしきい値：硬組織を3群（骨／象牙質／エナメル質）に分けた上側の境目（金属の値は除く。金属があるとしきい値が上がりすぎ、エナメル質を見落とすため）
   const enTh = Math.max(multiOtsu(cv, 2)[0], multiOtsu(cv, 3)[1]);
   const nZ = zB - zA + 1, E = new Float32Array(nZ), H = new Float32Array(nZ);
   for (let z = zA; z <= zB; z++) { const sl = v.slices[z]; let e = 0, h = 0;
@@ -932,20 +932,84 @@ function detectOcclusion(p) {
     jaw = (sb > sa) === (sg > 0) ? 'lower' : 'upper';   // 低い z 側に歯根 → z が上向きなら下顎
     return { jaw, zO: null, map: null };
   }
-  // 位置ごとの境目：zO±2.5mm の中で、3x3 で平均した CT 値が最も低い高さ。5x5 の中央値でならす
+  // 位置ごとの境目（エナメル質を基準に）：各 (x,y) の柱で zO±3.5mm の CT 値（3x3 平均）をとり、
+  //  ・エナメル質の層が2つあり間が空いている → 間の最も暗い高さ
+  //  ・エナメル質が上下でくっついている（層の両側に象牙質） → 層の中の接触線（層の中央寄りで最も暗い所）
+  //  ・片方の歯のエナメル質だけ → そのエナメル質の外側（歯の無い側）のすぐ外
+  //  ・エナメル質が無い（歯と歯の間・軟組織） → まわりの値で埋める
+  // 暗い所だけで決めると、上下が接している所で歯髄腔（暗い）を境目と取り違えるため。候補が複数あれば、
+  // 1回目は zO に近いもの、2回目はならした面に近いものを選ぶ
   const R = Math.ceil(14 / v.sx), mx0 = Math.max(0, x0 - R), my0 = Math.max(0, y0 - R), mw = Math.min(v.nx - 1, x0 + R) - mx0 + 1, mh = Math.min(v.ny - 1, y0 + R) - my0 + 1;
-  const zr = Math.round(2.5 / v.sz), Z = new Float32Array(mw * mh);
+  const kSide = Math.max(2, Math.round(0.6 / v.sz));
+  // 境目を探す範囲は zO±3.5mm。両側の歯質の判定のため、値は外側へ kSide 余分にとる
+  const zr = Math.round((window.OCCZR ?? 3.5) / v.sz), zw0 = Math.max(0, zO - zr), zw1 = Math.min(v.nz - 1, zO + zr);
+  const za = Math.max(0, zw0 - kSide), zb = Math.min(v.nz - 1, zw1 + kSide), L = zb - za + 1, w0 = zw0 - za, w1 = zw1 - za;
+  const enT = window.OCC_OLD ? Infinity : enTh, metalTh = v.metal ? v.p999 * 1.15 : Infinity;
+  const cands = new Array(mw * mh), f = new Float32Array(L);
   for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
-    const x = mx0 + i, y = my0 + j; let bz = zO, bv = Infinity;
-    for (let z = Math.max(0, zO - zr); z <= Math.min(v.nz - 1, zO + zr); z++) { const sl = v.slices[z]; let sm = 0, c = 0;
+    const x = mx0 + i, y = my0 + j;
+    for (let z = za; z <= zb; z++) { const sl = v.slices[z]; let sm = 0, c = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= v.nx || yy >= v.ny) continue; sm += sl[yy * v.nx + xx]; c++; }
-      if (sm / c < bv) { bv = sm / c; bz = z; } }
-    Z[j * mw + i] = bz;
+      f[z - za] = sm / c; }
+    const runs = []; let st = -1;
+    for (let k = 0; k <= L; k++) { const on = k < L && f[k] > enT; if (on && st < 0) st = k; else if (!on && st >= 0) { runs.push([st, k - 1]); st = -1; } }
+    // 層と層の間が空気・軟組織ほど暗くない（歯質の値以上）なら1つの層とみなす（金属冠の中の暗いアーチファクト・同じ歯の咬頭など）
+    // 両方の層に金属の値がある（金属冠の中の暗いアーチファクト）ときも1つの層とみなす
+    const mx = (r2) => { let m2 = -Infinity; for (let k = r2[0]; k <= r2[1]; k++) m2 = Math.max(m2, f[k]); return m2; };
+    for (let r = 0; r + 1 < runs.length;) { let mn = Infinity; for (let k = runs[r][1] + 1; k < runs[r + 1][0]; k++) mn = Math.min(mn, f[k]);
+      if (mn >= hardTh || (mx(runs[r]) > metalTh && mx(runs[r + 1]) > metalTh)) { runs[r][1] = runs[r + 1][1]; runs.splice(r + 1, 1); } else r++; }
+    const side = (a, b) => { let sm = 0, c = 0; for (let k = a; k <= b; k++) if (k >= 0 && k < L) { sm += f[k]; c++; } return c > 0 && sm / c > hardTh; };
+    const cs = [];
+    for (let r = 0; r + 1 < runs.length; r++) {   // 2つの層の間
+      let bk = runs[r][1] + 1, bv = Infinity; for (let k = runs[r][1] + 1; k < runs[r + 1][0]; k++) if (f[k] < bv) { bv = f[k]; bk = k; }
+      cs.push([bk, bk]);
+    }
+    for (const [a, b] of runs) {
+      const lo = side(a - kSide, a - 1), hi = side(b + 1, b + kSide);
+      if (lo && hi) {   // 上下のエナメル質が接している：層の中央 60% で最も暗い所
+        const m0 = a + Math.floor((b - a) * 0.2), m1 = b - Math.floor((b - a) * 0.2); let bk = (a + b) >> 1, bv = Infinity;
+        for (let k = m0; k <= m1; k++) if (f[k] < bv) { bv = f[k]; bk = k; } cs.push([bk, bk]);
+      } else if (lo !== hi) {
+        // 片方の歯だけ：エナメル質の外の暗い所（空気・軟組織）のどこか。選ぶときに、面（zO・ならした面）に最も近い所をとる
+        const dir = lo ? 1 : -1, e0 = clamp(lo ? b + 1 : a - 1, 0, L - 1); let e = e0;
+        while (e + dir >= 0 && e + dir < L && f[e + dir] < hardTh) e += dir;
+        cs.push([Math.min(e0, e), Math.max(e0, e)]);
+      }
+    }
+    // 探す範囲（zO±3.5mm）の中の候補だけ
+    cands[j * mw + i] = cs.filter(([p0, p1]) => p1 >= w0 && p0 <= w1).map(([p0, p1]) => [Math.max(p0, w0) + za, Math.min(p1, w1) + za]);
   }
-  const Zm = new Float32Array(mw * mh), buf = [];
-  for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) { buf.length = 0;
-    for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < mw && b < mh) buf.push(Z[b * mw + a]); }
-    buf.sort((a, b) => a - b); Zm[j * mw + i] = buf[buf.length >> 1]; }
+  if (window.DEBUG_OCC) window.__occ = { cands, mx0, my0, mw, mh, za, zb, zO, enTh, hardTh };
+  const pick = (ref) => { const Z = new Float32Array(mw * mh).fill(NaN);
+    for (let q = 0; q < mw * mh; q++) { const cs = cands[q]; if (!cs.length) continue; const rz = ref ? ref[q] : zO; let best = null;
+      for (const [p0, p1] of cs) { const c = clamp(rz, p0, p1); if (best == null || Math.abs(c - rz) < Math.abs(best - rz)) best = c; } Z[q] = Math.round(best); }
+    return Z; };
+  // 候補の無い所を、まわりの値の平均で埋める（拡散）。最後まで埋まらなければ zO
+  const fillZ = (Z) => { const out = Float32Array.from(Z);
+    for (let it = 0; it < 60; it++) { let left = 0; const nxt = Float32Array.from(out);
+      for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) { const q = j * mw + i; if (!isNaN(out[q])) continue; let sm = 0, c = 0;
+        for (const [di, dj] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= mw || b >= mh) continue; const v2 = out[b * mw + a]; if (!isNaN(v2)) { sm += v2; c++; } }
+        if (c) nxt[q] = sm / c; else left++; }
+      out.set(nxt); if (!left) break; }
+    for (let q = 0; q < mw * mh; q++) if (isNaN(out[q])) out[q] = zO; return out; };
+  const med = (Z, r) => { const o = new Float32Array(mw * mh), buf = [];
+    for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) { buf.length = 0;
+      for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < mw && b < mh) buf.push(Z[b * mw + a]); }
+      buf.sort((p, q) => p - q); o[j * mw + i] = buf[buf.length >> 1]; } return o; };
+  let Z;
+  if (window.OCC_OLD) {
+    // 従来：zO±2.5mm で最も暗い高さ
+    const zr0 = Math.round(2.5 / v.sz); Z = new Float32Array(mw * mh);
+    for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) { const x = mx0 + i, y = my0 + j; let bz = zO, bv = Infinity;
+      for (let z = Math.max(0, zO - zr0); z <= Math.min(v.nz - 1, zO + zr0); z++) { const sl = v.slices[z]; let sm = 0, c = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= v.nx || yy >= v.ny) continue; sm += sl[yy * v.nx + xx]; c++; }
+        if (sm / c < bv) { bv = sm / c; bz = z; } }
+      Z[j * mw + i] = bz; }
+  } else {
+    const Z1 = med(fillZ(pick(null)), Math.max(2, Math.round(0.8 / v.sx)));   // 1回目：zO に近い候補 → 粗くならした面
+    Z = fillZ(pick(Z1));                                                     // 2回目：その面に近い候補
+  }
+  const Zm = med(Z, 2);
   return { jaw, zO, map: { x0: mx0, y0: my0, w: mw, h: mh, z: Zm } };
 }
 /** 体積座標 (X,Y,Z) が、選んだ顎と反対側（対合歯の側）にあるか */
