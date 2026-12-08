@@ -9,7 +9,7 @@
 - フォルダ：`manual-app/`
   - `index.html`：アプリ本体（HTML・CSS・JavaScript を1ファイルにまとめたもの。約2700行）
   - `Code.gs`：Google Apps Script のサーバー側（スプレッドシート保存・ログイン・画像・Slack通知）
-  - `appsscript.json`：Apps Script の設定（タイムゾーン、公開範囲「全員」、権限）
+  - `appsscript.json`：Apps Script の設定（タイムゾーン、公開範囲「全員」）。権限（oauthScopes）は書かず、Apps Script の自動判定に任せる（2026-12 に external_request の権限エラーが出たため外した）
   - `README.md`：機能説明と設置手順（ユーザー向け）
   - `data/notion-manuals.json`：Notion から取り込んだマニュアルの原本（82件）、`data/validate.js`：その検査
   - `data/fix-diag.py`：**index.html を直したら必ず実行**（後述）
@@ -32,7 +32,7 @@
 - 退職者対策：管理者ページで「利用を停止」すると即ログアウト。コード再発行、全員ログアウト、端末一覧
 - 画像・動画：アプリから追加でき、Google ドライブの非公開フォルダに保存。ログイン中の人だけがアプリ経由で見られる
 - Slack通知：マニュアルの追加・更新・削除をチャンネルに送る（管理者ページ「スタッフ管理」→「Slack通知」で Webhook URL を登録）
-- Notion連携（2026-11-27 追加）：アプリ → Notion の一方通行。保存・削除すると `notion` シートに「未反映」を積み、画面が裏で `notionFlush` を呼んで Notion API（2022-06-28）で反映。取り込み元ページは中身を入れ替え（child_page / child_database は残す）、新規は追加先ページの下に作成、削除はゴミ箱へ。連携前に「確認する」（鍵・追加先・書き込みテスト・取り込み元ページ）がすべて通り、管理者が5項目にチェックしないと始められない。模擬テストは `node data/test-notion.js Code.gs`
+- Notion連携（2026-11-27 追加）：アプリ → Notion の一方通行。保存・削除すると `notion` シートに「未反映」を積み、画面が裏で `notionFlush` を呼んで Notion API（2022-06-28）で反映。取り込み元ページは中身を入れ替え（child_page / child_database は残す）、新規は追加先ページの下に作成、削除はゴミ箱へ。取り込み元が Notion のデータベースのもの（カルテ用語集など）は「連携の対象外」としてスクリプトのプロパティ `NOTION_SKIP` に記録し、保存・削除しても送らない（2026-12-08 追加）。連携前に「確認する」（鍵・追加先・書き込みテスト・取り込み元ページ）がすべて通り、管理者が5項目にチェックしないと始められない。模擬テストは `node data/test-notion.js Code.gs`
 - Apps Script が無い環境（ファイルを直接開いた場合）は「体験モード」で動き、データはブラウザ内に保存される
 
 ## 4. 必ず守ること（ハマりどころ）

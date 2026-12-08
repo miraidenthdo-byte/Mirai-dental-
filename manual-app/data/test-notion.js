@@ -19,6 +19,7 @@ const P = {}, C = {};
 // ---- 偽物の Notion ----
 const KEY = 'ntn_' + 'a'.repeat(40);
 const hex = () => crypto.randomBytes(16).toString('hex');
+const DB = 'dddddddddddddddddddddddddddddddd';
 const SRC = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', PARENT = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', HIDDEN = 'cccccccccccccccccccccccccccccccc';
 const N = { pages: {}, blocks: {}, calls: [], fail: null };
 const mkPage = (id, title, shared, parent) => { N.pages[id] = { id, title, shared, archived: false, parent, children: [] }; };
@@ -34,6 +35,7 @@ function notion(method, path, body, auth) {
   let m;
   if (path === '/users/me') return R(200, { name: 'マニュアル連携', bot: { workspace_name: '院内Wiki' } });
   if ((m = path.match(/^\/pages\/(\w+)$/))) {
+    if (m[1] === DB) return R(400, { code: 'validation_error', message: 'Provided ID ' + DB + ' is a database, not a page. Use the retrieve database API instead.' });
     const p = N.pages[m[1]];
     if (!p || !p.shared) return R(404, { code: 'object_not_found' });
     if (method === 'get') return R(200, { id: p.id, archived: p.archived, properties: { 名前: { type: 'title', title: [{ plain_text: p.title }] } } });
@@ -51,6 +53,7 @@ function notion(method, path, body, auth) {
     return R(200, { id: id.replace(/(\w{8})(\w{4})(\w{4})(\w{4})(\w{12})/, '$1-$2-$3-$4-$5') });
   }
   if ((m = path.match(/^\/blocks\/(\w+)\/children/))) {
+    if (m[1] === DB) return R(400, { code: 'validation_error', message: 'is a database' });
     const p = N.pages[m[1]];
     if (!p || !p.shared) return R(404, { code: 'object_not_found' });
     if (method === 'get') return R(200, { results: p.children.map(id => N.blocks[id]), has_more: false });
@@ -83,7 +86,8 @@ const longText = 'あ'.repeat(4500);
 
 call('initialize', [
   { id: 'm1', cat: 'open', title: '朝の準備', source: 'https://app.notion.com/p/' + SRC + '?pvs=204', steps: [{ h: '受付', t: 'PCをつける', tip: 'こまめに', img: ['https://example.com/a.jpg'] }] },
-  { id: 'm2', cat: 'rules', title: '見えないページ', source: 'https://www.notion.so/Title-' + HIDDEN, steps: [] }
+  { id: 'm2', cat: 'rules', title: '見えないページ', source: 'https://www.notion.so/Title-' + HIDDEN, steps: [] },
+  { id: 'm4', cat: 'chart', title: 'カルテ用語集', source: 'https://app.notion.com/p/' + DB, steps: [{ t: 'Kp' }] }
 ]);
 const A = call('adminSetup', '1111', 'Mac').token;
 const s1 = call('addStaff', A, '田中', '衛生士'); const T = call('login', s1.code, 'x').token;
@@ -106,7 +110,10 @@ ok(!src.ok && /見えないページ/.test(src.detail) && !/朝の準備/.test(s
 ok(Object.values(N.pages).some(p => p.title.startsWith('連携テスト') && p.archived), 'write test page archived');
 N.pages[HIDDEN].shared = true;
 chk = call('notionCheck', A);
-ok(chk.ready && chk.stats.total === 2 && chk.stats.linked === 2, 'all checks pass');
+ok(chk.ready && chk.stats.total === 3 && chk.stats.linked === 2 && chk.stats.skipped === 1 && chk.stats.fresh === 0, 'all checks pass (database source skipped)');
+const sk = chk.checks.find(c => c.id === 'skip');
+ok(sk && sk.ok && sk.skip && /カルテ用語集/.test(sk.detail) && /（2件）/.test(chk.checks.find(c => c.id === 'source').label), 'database source shown as out of scope');
+ok(JSON.stringify(call('adminData', A).notion.skipped) === '["カルテ用語集"]', 'skipped list in admin info');
 ok(throws(/NOTION_CONFIRM/, () => call('notionStart', A, [1, 1, 1, 1])), 'all confirmations required');
 ok(throws(/ADMINAUTH/, () => call('notionStart', T, [1, 1, 1, 1, 1])), 'staff cannot start');
 info = call('notionStart', A, [1, 1, 1, 1, 1]);
@@ -130,6 +137,12 @@ ok(big && big.paragraph.rich_text.every(x => x.text.content.length <= 2000), 'lo
 ok(JSON.stringify(pg.children.map(id => N.blocks[id])).includes('?m=m1'), 'app link included');
 ok(call('adminData', A).notion.recent[0].title === '朝の準備（改）', 'recent shows result');
 
+// 対象外（データベース）：保存しても削除しても Notion に送らない
+N.calls = [];
+ok(call('saveManual', T, { id: 'm4', cat: 'chart', title: 'カルテ用語集', source: 'https://app.notion.com/p/' + DB, steps: [{ t: 'Kp2' }] }, null, '') === true, 'save of skipped not queued');
+call('notionFlush', T);
+ok(N.calls.length === 0 && !Object.values(N.pages).some(p => p.title === 'カルテ用語集'), 'skipped: nothing sent, nothing created');
+
 // 新規：追加先に作る。2回目の保存は同じページを更新（重複しない）
 call('saveManual', A, { id: 'm3', cat: 'rules', title: '新しいマニュアル', steps: Array.from({ length: 120 }, (_, i) => ({ t: '手順' + i })) }, null, '');
 call('notionFlush', T);
@@ -146,6 +159,14 @@ call('notionFlush', T);
 ok(made[0].archived, 'deleted page archived');
 call('deleteManual', T, 'm2', ''); call('notionFlush', T);
 ok(N.pages[HIDDEN].archived, 'delete of imported page archives its source');
+
+ok(call('deleteManual', T, 'm4', '') === true && N.calls.filter(c => c.includes(DB)).length === 0, 'delete of skipped sends nothing');
+
+// 確認前に保存されていた場合も、データベースとわかった時点で対象外にする（作り直さない）
+delete P.NOTION_SKIP;
+call('saveManual', T, { id: 'm5', cat: 'chart', title: '別のDB', source: 'https://app.notion.com/p/' + DB, steps: [] }, null, '');
+r = call('notionFlush', T);
+ok(r.errors === 0 && r.left === 0 && !Object.values(N.pages).some(p => p.title === '別のDB') && call('adminData', A).notion.skipped.includes('別のDB'), 'database found during sync becomes out of scope');
 
 // 失敗：未反映として残し、保存は成功。やり直しで反映
 N.fail = (m, p) => p.startsWith('/blocks/');

@@ -331,7 +331,7 @@ function saveManual(token, m, map, editPin) {
     return !existed;
   });
   notifyManual_(isNew ? '追加' : '更新', m, who);
-  return notionQueue_(m.id, 'save', m.title) ? 'notion' : true;
+  return notionQueue_(m.id, 'save', m.title, m.source) ? 'notion' : true;
 }
 
 function deleteManual(token, id, editPin) {
@@ -619,6 +619,10 @@ const NOTION_BUDGET_MS = 270 * 1000;       // 1回の反映にかける時間（
 const NOTION_CONFIRMS = 5;                 // 連携前に管理者が確認する項目の数（画面と合わせる）
 
 function notionKey_() { return props_().getProperty('NOTION_KEY') || ''; }
+// 連携の対象外：Notion側がページではなくデータベースになっている取り込み元（{ID: マニュアル名}）。書き換えもゴミ箱移動もしない
+function notionSkip_() { try { return JSON.parse(props_().getProperty('NOTION_SKIP') || '{}'); } catch (e) { return {}; } }
+function notionSkipAdd_(id, title) { const k = notionSkip_(); k[id] = String(title || ''); props_().setProperty('NOTION_SKIP', JSON.stringify(k)); }
+const notionIsDb_ = e => !!e && e.status === 400 && /is a database/i.test(String(e.message));
 function notionOn_() { return props_().getProperty('NOTION_ON') === '1' && !!notionKey_(); }
 
 // NotionのURL・ID からページIDを取り出す（見つからなければ空文字）
@@ -775,6 +779,8 @@ function notionReplace_(pageId, m) {
 // 保存・削除のたびに「未反映」として記録する（連携がオフなら何もしない）
 function notionQueue_(manualId, op, title, source) {
   if (!notionOn_()) return false;
+  const sid = notionId_(source);
+  if (sid && notionSkip_()[sid]) return false; // 対象外（データベース）は反映しない
   withLock_(() => {
     const row = rows_('notion').find(r => String(r[0]) === String(manualId));
     const pageId = (row && row[1]) || (op === 'delete' ? notionId_(source) : '');
@@ -786,25 +792,33 @@ function notionQueue_(manualId, op, title, source) {
 function notionDo_(row) {
   const id = String(row[0]);
   let pageId = String(row[1] || '');
+  const skip = notionSkip_();
+  if (pageId && skip[pageId]) return { id: pageId, skip: true };
   if (row[3] === 'delete') {
     if (pageId) {
-      try { notionCall_('patch', '/pages/' + pageId, { archived: true }); } catch (e) { if (e.status !== 404) throw e; }
+      try { notionCall_('patch', '/pages/' + pageId, { archived: true }); } catch (e) {
+        if (notionIsDb_(e)) { notionSkipAdd_(pageId, row[4]); return { id: pageId, skip: true }; }
+        if (e.status !== 404) throw e;
+      }
     }
-    return pageId;
+    return { id: pageId };
   }
   const mr = rows_('manuals').find(r => String(r[0]) === id);
-  if (!mr) return pageId; // 反映する前に削除された
+  if (!mr) return { id: pageId }; // 反映する前に削除された
   const m = JSON.parse(mr[1]);
   if (!pageId) pageId = notionId_(m.source);
+  if (pageId && skip[pageId]) return { id: pageId, skip: true };
   if (pageId) {
     try {
-      if (notionReplace_(pageId, m)) return pageId;
+      if (notionReplace_(pageId, m)) return { id: pageId };
     } catch (e) {
+      // 元がデータベース → 対象外にする（追加先に作り直しもしない）
+      if (notionIsDb_(e)) { notionSkipAdd_(pageId, m.title); return { id: pageId, skip: true }; }
       if (e.status === 404) throw new Error('NOTION_404 元のページを開けません（連携がつながっていないか、削除されています）');
       throw e;
     }
   }
-  return notionCreate_(m); // 元のページが無い・ゴミ箱にある → 追加先に新しく作る
+  return { id: notionCreate_(m) }; // 元のページが無い・ゴミ箱にある → 追加先に新しく作る
 }
 
 // 未反映のものを順に Notion に送る。ログイン中ならだれでも呼べる（中身はサーバーのデータから作る）
@@ -821,7 +835,7 @@ function notionFlush(token) {
       if (Date.now() - start > NOTION_BUDGET_MS) return true;
       const stamp = when_(r[5]);
       let state = 'ok', msg = '', pageId = String(r[1] || '');
-      try { pageId = notionDo_(r) || pageId; done++; } catch (e) { state = 'error'; msg = String(e.message).slice(0, 200); errors++; }
+      try { const res = notionDo_(r); pageId = res.id || pageId; if (res.skip) state = 'skip'; else done++; } catch (e) { state = 'error'; msg = String(e.message).slice(0, 200); errors++; }
       withLock_(() => {
         const now = rows_('notion').find(x => String(x[0]) === String(r[0]));
         // 反映中にもう一度保存された場合は、未反映のまま残して次に送る
@@ -848,6 +862,7 @@ function notionInfo_() {
     on: notionOn_(),
     checkedAt: p.getProperty('NOTION_CHECK_OK') ? new Date(Number(p.getProperty('NOTION_CHECK_OK'))).toISOString() : '',
     pending: rows.filter(r => r[2] === 'pending').length,
+    skipped: (k => Object.keys(k).map(id => k[id]))(notionSkip_()),
     errors: rows.filter(r => r[2] === 'error').map(r => ({ title: String(r[4]), message: String(r[6]), at: when_(r[5]) })).slice(0, 10),
     recent: rows.filter(r => r[2] === 'ok' || r[2] === 'deleted')
       .sort((a, b) => when_(b[5]).localeCompare(when_(a[5]))).slice(0, 5)
@@ -867,7 +882,7 @@ function setNotion(token, key, parent) {
   if (!pid) throw new Error('FORMAT_PARENT');
   if (key) p.setProperty('NOTION_KEY', key);
   p.setProperty('NOTION_PARENT', pid);
-  ['NOTION_ON', 'NOTION_CHECK_OK', 'NOTION_PARENT_TITLE'].forEach(k => p.deleteProperty(k));
+  ['NOTION_ON', 'NOTION_CHECK_OK', 'NOTION_PARENT_TITLE', 'NOTION_SKIP'].forEach(k => p.deleteProperty(k));
   return notionInfo_();
 }
 
@@ -877,7 +892,7 @@ function notionCheck(token) {
   const p = props_();
   p.deleteProperty('NOTION_CHECK_OK');
   const checks = [];
-  const add = (id, label, ok, detail) => { checks.push({ id: id, label: label, ok: ok, detail: detail }); return ok; };
+  const add = (id, label, ok, detail, skip) => { checks.push({ id: id, label: label, ok: ok, detail: detail, skip: !!skip }); return ok; };
   const why = e => {
     const s = e.status;
     return s === 401 ? '鍵が正しくありません（コピーし直して登録してください）'
@@ -917,20 +932,29 @@ function notionCheck(token) {
   manuals.forEach(m => { const id = notionId_(m.source); if (id) src[id] = m.title; });
   const ids = Object.keys(src);
   const ng = [];
+  const skip = {}; // Notion側がデータベースのもの → 連携の対象外
   const start = Date.now();
   let seen = 0;
   ids.some(id => {
     if (Date.now() - start > 200 * 1000) return true;
     seen++;
-    try { notionCall_('get', '/pages/' + id); } catch (e) { ng.push(src[id] + (e.status === 404 ? '' : '（' + why(e) + '）')); }
+    try { notionCall_('get', '/pages/' + id); } catch (e) {
+      if (notionIsDb_(e)) skip[id] = src[id];
+      else ng.push(src[id] + (e.status === 404 ? '' : '（' + why(e) + '）'));
+    }
     return false;
   });
   if (seen < ids.length) ng.push('ほか' + (ids.length - seen) + '件は時間切れで確かめられませんでした（もう一度確認してください）');
-  ok = add('source', 'Notionから取り込んだページ（' + ids.length + '件）を開けるか', !ng.length,
+  p.setProperty('NOTION_SKIP', JSON.stringify(skip));
+  const skipNames = Object.keys(skip).map(k => skip[k]);
+  const pages = ids.length - skipNames.length;
+  ok = add('source', 'Notionから取り込んだページ（' + pages + '件）を開けるか', !ng.length,
     ng.length ? '開けないページ：' + ng.slice(0, 8).join('、') + (ng.length > 8 ? ' ほか' + (ng.length - 8) + '件' : '') + '。院内Wiki の「マニュアルDB」と「アシスト業務」のページで「…」→「接続」から追加してください（中のページにも自動でつながります）'
       : 'すべて開けました') && ok;
-  const stats = { total: manuals.length, linked: manuals.filter(m => notionId_(m.source)).length };
-  stats.fresh = stats.total - stats.linked;
+  if (skipNames.length) add('skip', '連携の対象外（' + skipNames.length + '件）', true,
+    skipNames.join('、') + '。Notion 側がページではなくデータベースのため、アプリで保存・削除しても Notion には反映しません（Notion のデータベースはそのまま残ります）', true);
+  const stats = { total: manuals.length, linked: manuals.filter(m => { const id = notionId_(m.source); return id && !skip[id]; }).length, skipped: manuals.filter(m => skip[notionId_(m.source)]).length };
+  stats.fresh = stats.total - stats.linked - stats.skipped;
   if (ok) p.setProperty('NOTION_CHECK_OK', String(Date.now()));
   return { checks: checks, ready: ok, stats: stats };
 }
@@ -950,7 +974,7 @@ function notionStop(token, forget) {
   requireAdmin_(token);
   const p = props_();
   p.deleteProperty('NOTION_ON');
-  if (forget) ['NOTION_KEY', 'NOTION_PARENT', 'NOTION_PARENT_TITLE', 'NOTION_CHECK_OK'].forEach(k => p.deleteProperty(k));
+  if (forget) ['NOTION_KEY', 'NOTION_PARENT', 'NOTION_PARENT_TITLE', 'NOTION_CHECK_OK', 'NOTION_SKIP'].forEach(k => p.deleteProperty(k));
   return notionInfo_();
 }
 
