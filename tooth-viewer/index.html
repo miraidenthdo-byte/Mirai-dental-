@@ -249,10 +249,11 @@ kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 3
   <div class="view"><canvas id="cvAx"></canvas><div class="vlabel"><i class="pl" style="background:#4f8bff"></i>アキシャル（水平断）<small id="lblAx"></small></div><div class="vinfo" id="infoAx"></div></div>
   <div class="view"><canvas id="cvCo"></canvas><div class="vlabel"><i class="pl" style="background:#5ad17a"></i>コロナル（前頭断）<small id="lblCo"></small></div><div class="vinfo" id="infoCo"></div></div>
   <div class="view"><canvas id="cvSa"></canvas><div class="vlabel"><i class="pl" style="background:#ff6b6b"></i>サジタル（矢状断）<small id="lblSa"></small></div><div class="vinfo" id="infoSa"></div></div>
-  <div class="view v3d"><canvas id="cv3d"></canvas>
+  <div class="view v3d"><canvas id="cv3d"></canvas><canvas id="cvMesh" hidden></canvas>
     <div class="vlabel">3D ボリュームレンダリング<small id="lbl3d"></small></div>
     <div class="vtools">
-      <select id="mode3d" title="3Dで表示する対象"><option value="tooth">抽出した歯</option><option value="ct">CT全体</option></select>
+      <select id="mode3d" title="3Dで表示する対象"><option value="tooth">抽出した歯</option><option value="mesh">模型表示（なめらかな面）</option><option value="ct">CT全体</option></select>
+      <select id="meshStyle" hidden title="模型表示の色"><option value="red">根管：赤</option><option value="green">根管：緑</option><option value="gold">根管：金</option></select>
       <span id="ctThWrap" hidden style="display:flex;align-items:center;gap:4px;background:rgba(30,35,44,.85);padding:2px 6px;border-radius:5px;font-size:12px">しきい値<input id="ctTh" type="range" style="width:110px"><output id="ctThO"></output></span>
       <button id="canalSmooth" title="根管の表面をなめらかにして表示（太い所はならし、細い根管は太さのそろった管にする）。もう一度押すと元に戻ります。計測値は変わりません" disabled>〰 根管をなめらかに</button>
       <button id="max3d" title="3D表示を最大化">⤢ 拡大</button></div>
@@ -3676,8 +3677,10 @@ async function extract() {
     if (fitAxis()) { S.fitNote = (S.fitNote || '') + '（歯軸に合わせて枠を傾け、解析し直しました）'; hideProgress(); renderAll(); S.rerun = true; return; }
   }
   showProgress('3Dデータを作成中…', 0.9); await sleep0();
+  const wantMesh = $('mode3d').value === 'mesh';
   renderer.mode = 'tooth'; $('mode3d').value = 'tooth'; $('ctThWrap').hidden = true;
   renderer.setData(rgba, labF, fx, fy, fz, fsp[0], fsp[1], fsp[2], susTex); updateLegend();
+  if (wantMesh) { $('mode3d').value = 'mesh'; setTimeout(showMesh, 30); } else hideMesh();
   $('canalSmooth').disabled = false;
   if ($('smoothOn').checked || S.canalSmooth) applySmooth();
   hideProgress();
@@ -5087,6 +5090,7 @@ function applySmooth() {
   }
   renderer.setData(curRgba(F), F.labels, F.nx, F.ny, F.nz, F.sp[0], F.sp[1], F.sp[2], F.sus);
   renderer.request(); updateLegend();
+  if ($('mode3d').value === 'mesh') { F.mesh = null; showMesh(); }
 }
 $('smoothOn').addEventListener('change', () => { $('smoothWrap').hidden = !$('smoothOn').checked; setTimeout(applySmooth, 20); });
 $('smoothR').addEventListener('change', () => setTimeout(applySmooth, 20));
@@ -5097,6 +5101,8 @@ syncOut('smoothR');
 $('mode3d').addEventListener('change', () => {
   const m = $('mode3d').value;
   if (!S.vol) { $('mode3d').value = 'tooth'; return; }
+  if (m === 'mesh') { if (renderer.mode === 'ct') { renderer.mode = 'tooth'; $('ctThWrap').hidden = true; if (S.opSaved) { ['opE', 'opD', 'glass'].forEach((id, i) => setVal(id, S.opSaved[i])); S.opSaved = null; } } showMesh(); return; }
+  hideMesh();
   if (m === 'ct') {
     showProgress('CT全体の3Dを作成中…', 0.5);
     setTimeout(() => {
@@ -5301,6 +5307,233 @@ function updateLegend() {
   $('lgSrow').hidden = !(renderer.mode !== 'ct' && renderer.hasSus);
   $('lgS').style.background = grad ? '#f2f2f2' : '#ffdc1a';
 }
+/* =====================================================================
+ *  模型表示（なめらかな面）：解析結果から エナメル質・歯の本体（象牙質）・根管 の表面（メッシュ）を作り、
+ *  根管は不透明でつやのある色、エナメル質は白く半透明、象牙質はガラスのような半透明で描く。表示だけで、計測値は変わらない
+ * ===================================================================== */
+/** Surface Nets：get(i,j,k) の場の iso の面。返す頂点は格子座標（セルの中の交点の平均） */
+function surfaceNets(get, nx, ny, nz, iso, bb) {
+  const [x0, y0, z0, x1, y1, z1] = bb, cx = x1 - x0, cy = y1 - y0, cz = z1 - z0;   // セルの数
+  if (cx < 1 || cy < 1 || cz < 1) return { pos: new Float32Array(0), idx: new Uint32Array(0) };
+  const vid = new Int32Array(cx * cy * cz).fill(-1), P = [], I = [];
+  const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], g = new Float32Array(8);
+  for (let k = 0; k < cz; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) {
+    let m = 0;
+    for (let c = 0; c < 8; c++) { const v = get(x0 + i + C[c][0], y0 + j + C[c][1], z0 + k + C[c][2]); g[c] = v; if (v > iso) m |= 1 << c; }
+    if (m === 0 || m === 255) continue;
+    let sx = 0, sy = 0, sz = 0, n = 0;
+    for (const [a, b] of E) { if (((m >> a) & 1) === ((m >> b) & 1)) continue; const t = (iso - g[a]) / (g[b] - g[a]);
+      sx += C[a][0] + t * (C[b][0] - C[a][0]); sy += C[a][1] + t * (C[b][1] - C[a][1]); sz += C[a][2] + t * (C[b][2] - C[a][2]); n++; }
+    vid[(k * cy + j) * cx + i] = P.length / 3; P.push(x0 + i + sx / n, y0 + j + sy / n, z0 + k + sz / n);
+  }
+  // 各格子点から +x/+y/+z へ向かう辺で符号が変わるとき、その辺を囲む4つのセルの頂点で四角形を作る（外向きにそろえる）
+  const cell = (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= cx || j >= cy || k >= cz) ? -1 : vid[(k * cy + j) * cx + i];
+  for (let k = 0; k <= cz; k++) for (let j = 0; j <= cy; j++) for (let i = 0; i <= cx; i++) {
+    const va = get(x0 + i, y0 + j, z0 + k) > iso;
+    for (let ax = 0; ax < 3; ax++) {
+      const d = [0, 0, 0]; d[ax] = 1;
+      if (i + d[0] > cx || j + d[1] > cy || k + d[2] > cz) continue;
+      const vb = get(x0 + i + d[0], y0 + j + d[1], z0 + k + d[2]) > iso; if (va === vb) continue;
+      // この辺を共有する4セル（辺に垂直な2軸で -1/0）
+      const u = (ax + 1) % 3, w = (ax + 2) % 3, q = [];
+      for (const [du, dw] of [[0, 0], [-1, 0], [-1, -1], [0, -1]]) { const o = [i, j, k]; o[u] += du; o[w] += dw; q.push(cell(o[0], o[1], o[2])); }
+      if (q.some((x) => x < 0)) continue;
+      // 外向き：内側（> iso）から外側へ向かう向き。内側が a なら +ax 向き
+      const sgn = va ? 1 : -1, A = q[0] * 3, B = q[1] * 3, Cc = q[2] * 3;
+      const e1 = [P[B] - P[A], P[B + 1] - P[A + 1], P[B + 2] - P[A + 2]], e2 = [P[Cc] - P[A], P[Cc + 1] - P[A + 1], P[Cc + 2] - P[A + 2]];
+      const nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      if (nrm[ax] * sgn >= 0) I.push(q[0], q[1], q[2], q[0], q[2], q[3]); else I.push(q[0], q[2], q[1], q[0], q[3], q[2]);
+    }
+  }
+  return { pos: Float32Array.from(P), idx: Uint32Array.from(I) };
+}
+/** Taubin 平滑化（形が縮まないならし）。pos は書き換える */
+function taubinSmooth(pos, idx, iters = 10, lam = 0.5, mu = -0.53) {
+  const nv = pos.length / 3, deg = new Uint32Array(nv), acc = new Float32Array(pos.length);
+  const nb = new Map(); const add = (a, b) => { const key = a < b ? a * nv + b : b * nv + a; if (!nb.has(key)) nb.set(key, [a, b]); };
+  for (let t = 0; t < idx.length; t += 3) { add(idx[t], idx[t + 1]); add(idx[t + 1], idx[t + 2]); add(idx[t + 2], idx[t]); }
+  const edges = Int32Array.from([...nb.values()].flat());
+  for (let e = 0; e < edges.length; e += 2) { deg[edges[e]]++; deg[edges[e + 1]]++; }
+  const step = (f) => { acc.fill(0);
+    for (let e = 0; e < edges.length; e += 2) { const a = edges[e] * 3, b = edges[e + 1] * 3; for (let c = 0; c < 3; c++) { acc[a + c] += pos[b + c]; acc[b + c] += pos[a + c]; } }
+    for (let v = 0; v < nv; v++) { if (!deg[v]) continue; for (let c = 0; c < 3; c++) { const i = v * 3 + c; pos[i] += f * (acc[i] / deg[v] - pos[i]); } } };
+  for (let it = 0; it < iters; it++) { step(lam); step(mu); }
+}
+/** 面の小さな破片（三角形の数が最大の破片の frac 未満）を除く */
+function dropSmallPieces(pos, idx, frac) {
+  const nv = pos.length / 3, par = new Int32Array(nv); for (let i = 0; i < nv; i++) par[i] = i;
+  const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+  for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]); par[b] = a; par[find(c)] = a; }
+  const cnt = new Map(); for (let t = 0; t < idx.length; t += 3) { const r = find(idx[t]); cnt.set(r, (cnt.get(r) || 0) + 1); }
+  let big = 0; for (const v of cnt.values()) big = Math.max(big, v);
+  const out = []; for (let t = 0; t < idx.length; t += 3) if (cnt.get(find(idx[t])) >= frac * big) out.push(idx[t], idx[t + 1], idx[t + 2]);
+  return Uint32Array.from(out);
+}
+function meshNormals(pos, idx) {
+  const n = new Float32Array(pos.length);
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const e1 = [pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], e2 = [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]];
+    const nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+    for (const v of [a, b, c]) { n[v] += nx; n[v + 1] += ny; n[v + 2] += nz; } }
+  for (let v = 0; v < n.length; v += 3) { const l = Math.hypot(n[v], n[v + 1], n[v + 2]) || 1; n[v] /= l; n[v + 1] /= l; n[v + 2] /= l; }
+  return n;
+}
+/** 解析結果（高精度格子）から3つの面を作る。歯の本体・エナメル質は半分の解像度、根管は元の解像度（細い根管を保つ） */
+function buildToothMeshes(F) {
+  const { nx, ny, nz, sp } = F;
+  // 「根の形を整える」は歯頸部に段差が出るので使わない（面のならしで十分なめらかになる）
+  const L = F.labels;
+  // 半分の解像度の場（2x2x2 の割合）を軽くならす
+  // 半分の解像度の場（2x2x2 の割合）。離れた小さな塊（骨片・隣の歯のかけら）は除く：最大の塊の minFrac 未満の塊を消してから軽くならす
+  const half = (pred, minFrac) => { const hx = Math.ceil(nx / 2), hy = Math.ceil(ny / 2), hz = Math.ceil(nz / 2), hn = hx * hy * hz, f = new Float32Array(hn);
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (pred(L[(z * ny + y) * nx + x])) f[((z >> 1) * hy + (y >> 1)) * hx + (x >> 1)] += 0.125;
+    const U = new Uint8Array(hn); for (let i = 0; i < hn; i++) U[i] = f[i] >= 0.375 ? 1 : 0;
+    const cc = components26(U, hx, hy, hz); let big = 0; for (let q = 1; q < cc.size.length; q++) if (cc.size[q] > big) big = cc.size[q];
+    for (let i = 0; i < hn; i++) if (U[i] && cc.size[cc.lab[i]] < minFrac * big) f[i] = 0;
+    boxBlur3(f, hx, hy, hz, 1, 2); return { f, hx, hy, hz }; };
+  const surf = (H, iso, smooth) => {
+    const { f, hx, hy, hz } = H; let b = [hx, hy, hz, 0, 0, 0];
+    for (let z = 0; z < hz; z++) for (let y = 0; y < hy; y++) for (let x = 0; x < hx; x++) if (f[(z * hy + y) * hx + x] > 0.05) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], x); b[4] = Math.max(b[4], y); b[5] = Math.max(b[5], z); }
+    b = [Math.max(0, b[0] - 1), Math.max(0, b[1] - 1), Math.max(0, b[2] - 1), Math.min(hx - 1, b[3] + 1), Math.min(hy - 1, b[4] + 1), Math.min(hz - 1, b[5] + 1)];
+    const m = surfaceNets((x, y, z) => f[(z * hy + y) * hx + x], hx, hy, hz, iso, b);
+    taubinSmooth(m.pos, m.idx, smooth);
+    for (let v = 0; v < m.pos.length; v += 3) for (let c = 0; c < 3; c++) m.pos[v + c] = (m.pos[v + c] * 2 + 0.5) * sp[c];
+    m.nrm = meshNormals(m.pos, m.idx); return m; };
+  const body = surf(half((l) => l === 2 || l === 3 || l === 1, 0.999), 0.5, 12);
+  const enamel = surf(half((l) => l === 1, 0.1), 0.5, 8);
+  // 根管：細い根管を管として描いた場（根管をなめらかにと同じ）を元の解像度で
+  const cr = smoothCanalRgba({ ...F, labels: F.labels }, F.rgba);
+  let b = [nx, ny, nz, 0, 0, 0];
+  for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (cr[((z * ny + y) * nx + x) * 4 + 2] > 20) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], x); b[4] = Math.max(b[4], y); b[5] = Math.max(b[5], z); }
+  b = [Math.max(0, b[0] - 1), Math.max(0, b[1] - 1), Math.max(0, b[2] - 1), Math.min(nx - 1, b[3] + 1), Math.min(ny - 1, b[4] + 1), Math.min(nz - 1, b[5] + 1)];
+  const canal = surfaceNets((x, y, z) => cr[((z * ny + y) * nx + x) * 4 + 2], nx, ny, nz, 128, b);
+  taubinSmooth(canal.pos, canal.idx, 6);
+  canal.idx = dropSmallPieces(canal.pos, canal.idx, 0.02);
+  for (let v = 0; v < canal.pos.length; v += 3) for (let c = 0; c < 3; c++) canal.pos[v + c] = (canal.pos[v + c] + 0.5) * sp[c];
+  canal.nrm = meshNormals(canal.pos, canal.idx);
+  return { body, enamel, canal, ext: [nx * sp[0], ny * sp[1], nz * sp[2]] };
+}
+/** 面の描画（WebGL2）。根管→エナメル質→歯の本体（裏面→表面）の順に、半透明は深度を書かずに重ねる */
+class MeshViewer {
+  constructor(canvas) {
+    this.cv = canvas; const gl = canvas.getContext('webgl2', { antialias: true, premultipliedAlpha: false }); this.gl = gl; if (!gl) return;
+    const vs = `#version 300 es
+in vec3 aP; in vec3 aN; uniform mat4 uMVP; uniform mat4 uM; out vec3 vN; out vec3 vP;
+void main(){ vec4 p = uM * vec4(aP,1.0); vP = p.xyz; vN = mat3(uM) * aN; gl_Position = uMVP * vec4(aP,1.0); }`;
+    const fs = `#version 300 es
+precision highp float; in vec3 vN; in vec3 vP; uniform vec3 uCol; uniform float uA; uniform float uRim; uniform float uSpec; uniform vec3 uEye; out vec4 o;
+void main(){
+  vec3 n = normalize(vN); vec3 v = normalize(uEye - vP); if (!gl_FrontFacing) n = -n;
+  vec3 l1 = normalize(vec3(0.4,0.6,0.7)), l2 = normalize(vec3(-0.6,0.2,-0.3));
+  float d = max(dot(n,l1),0.0)*0.8 + max(dot(n,l2),0.0)*0.3 + 0.32;
+  vec3 h = normalize(l1 + v); float s = pow(max(dot(n,h),0.0), 48.0) * uSpec;
+  float fr = pow(1.0 - abs(dot(n,v)), 2.5);
+  vec3 c = uCol * d + vec3(s) + uCol * fr * uRim * 0.6;
+  o = vec4(c, clamp(uA + fr * uRim, 0.0, 1.0));
+}`;
+    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(x)); return x; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); this.p = p;
+    this.u = Object.fromEntries(['uMVP', 'uM', 'uCol', 'uA', 'uRim', 'uSpec', 'uEye'].map((k) => [k, gl.getUniformLocation(p, k)]));
+    this.parts = []; this.yaw = 0; this.pitch = 0.15; this.dist = 1.7;
+    let drag = null;
+    canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => { if (!drag) return; this.yaw += (e.clientX - drag[0]) * 0.01; this.pitch = clamp(this.pitch + (e.clientY - drag[1]) * 0.01, -1.55, 1.55); drag = [e.clientX, e.clientY]; this.draw(); });
+    canvas.addEventListener('pointerup', () => { drag = null; });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.dist = clamp(this.dist * Math.exp(e.deltaY * 0.001), 0.4, 8); this.draw(); }, { passive: false });
+    canvas.addEventListener('dblclick', () => { this.yaw = 0; this.pitch = 0.15; this.dist = 1.7; this.draw(); });
+    new ResizeObserver(() => this.draw()).observe(canvas);
+  }
+  /** meshes：buildToothMeshes の結果。up／front：画面の上（頭側）・手前（唇頬側）にしたい向き（モデル座標） */
+  setMeshes(M, up, front) {
+    const gl = this.gl; if (!gl) return;
+    for (const p of this.parts) { gl.deleteBuffer(p.vb); gl.deleteBuffer(p.nb); gl.deleteBuffer(p.ib); gl.deleteVertexArray(p.vao); }
+    this.parts = [];
+    const mk = (m, kind) => { if (!m.idx.length) return; const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(this.p, 'aP'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 0, 0);
+      const nb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, m.nrm, gl.STATIC_DRAW);
+      const an = gl.getAttribLocation(this.p, 'aN'); gl.enableVertexAttribArray(an); gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 0, 0);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
+      gl.bindVertexArray(null); this.parts.push({ kind, vao, vb, nb, ib, n: m.idx.length }); };
+    mk(M.canal, 'canal'); mk(M.enamel, 'enamel'); mk(M.body, 'body');
+    // 中心と大きさ（歯の本体の頂点の範囲）
+    const P = M.body.pos.length ? M.body.pos : M.canal.pos; let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let v = 0; v < P.length; v += 3) for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], P[v + c]); hi[c] = Math.max(hi[c], P[v + c]); }
+    this.center = lo.map((x, c) => (x + hi[c]) / 2); this.size = Math.max(...hi.map((x, c) => x - lo[c])) || 10;
+    const nrm = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+    const U = nrm(up); let Fw = front.map((x, c) => x - (front[0] * U[0] + front[1] * U[1] + front[2] * U[2]) * U[c]); Fw = nrm(Fw);
+    this.basis = { U, F: Fw, R: [Fw[1] * U[2] - Fw[2] * U[1], Fw[2] * U[0] - Fw[0] * U[2], Fw[0] * U[1] - Fw[1] * U[0]] };
+    this.draw();
+  }
+  draw() {
+    const gl = this.gl, cv = this.cv; if (!gl) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (!this.parts.length || cv.hidden) return;
+    // 視点：手前（F）から、yaw（上軸まわり）・pitch で回す
+    const { U, F, R } = this.basis, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), spp = Math.sin(this.pitch);
+    const dirH = F.map((f, c) => f * cy + R[c] * sy), eyeDir = dirH.map((d, c) => d * cp + U[c] * spp);
+    const dist = this.size * this.dist * 0.9, eye = this.center.map((x, c) => x + eyeDir[c] * dist);
+    const z = eyeDir, x0 = [U[1] * z[2] - U[2] * z[1], U[2] * z[0] - U[0] * z[2], U[0] * z[1] - U[1] * z[0]], xl = Math.hypot(...x0) || 1, xa = x0.map((v) => v / xl);
+    const ya = [z[1] * xa[2] - z[2] * xa[1], z[2] * xa[0] - z[0] * xa[2], z[0] * xa[1] - z[1] * xa[0]];
+    const V = [xa[0], ya[0], z[0], 0, xa[1], ya[1], z[1], 0, xa[2], ya[2], z[2], 0, -(xa[0] * eye[0] + xa[1] * eye[1] + xa[2] * eye[2]), -(ya[0] * eye[0] + ya[1] * eye[1] + ya[2] * eye[2]), -(z[0] * eye[0] + z[1] * eye[1] + z[2] * eye[2]), 1];
+    const f = 1 / Math.tan(0.35), asp = W / H, near = dist * 0.05, far = dist * 4;
+    const Pm = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
+    const mul = (A, B) => { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += A[k * 4 + j] * B[i * 4 + k]; o[i * 4 + j] = s; } return o; };
+    const MVP = mul(Pm, V), I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    gl.useProgram(this.p); gl.uniformMatrix4fv(this.u.uMVP, false, MVP); gl.uniformMatrix4fv(this.u.uM, false, I4); gl.uniform3fv(this.u.uEye, eye);
+    const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+    const st = this.style || {};
+    gl.enable(gl.DEPTH_TEST);
+    const drawPart = (kind, col, a, rim, spec, cull) => { const p = this.parts.find((q) => q.kind === kind); if (!p) return;
+      gl.uniform3fv(this.u.uCol, col); gl.uniform1f(this.u.uA, a); gl.uniform1f(this.u.uRim, rim); gl.uniform1f(this.u.uSpec, spec);
+      if (cull) { gl.enable(gl.CULL_FACE); gl.cullFace(cull); } else gl.disable(gl.CULL_FACE);
+      gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_INT, 0); };
+    // 根管（不透明・つや）
+    gl.disable(gl.BLEND); gl.depthMask(true);
+    drawPart('canal', hex(st.canal || '#e8505a').map((x) => Math.min(1, x * 1.15)), 1, 0, 0.6, null);
+    // 半透明：深度は書かない。歯の本体は裏面→表面、エナメル質は最後
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    const bodyA = st.bodyA ?? 0.1;
+    drawPart('body', hex(st.body || '#c8c0a0'), bodyA * 0.5, 0.2, 0.1, gl.FRONT);
+    drawPart('body', hex(st.body || '#c8c0a0'), bodyA, 0.5, 0.35, gl.BACK);
+    drawPart('enamel', hex(st.enamel || '#f0eee8'), st.enamelA ?? 0.42, 0.35, 0.5, gl.BACK);
+    gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+  }
+}
+
+let meshViewer = null;
+const MESH_STYLES = { red: { canal: '#e8505a', body: '#b9b29a', enamel: '#f2f0ea' }, green: { canal: '#4fd68a', body: '#c9c48e', enamel: '#f2f0ea' }, gold: { canal: '#f0c24a', body: '#a9b2bc', enamel: '#f2f0ea' } };
+/** 模型表示に切り替える（面は歯ごとに一度だけ作る） */
+function showMesh() {
+  const F = S.seg && S.seg.fine;
+  if (!meshViewer) meshViewer = new MeshViewer($('cvMesh'));
+  $('cvMesh').hidden = false; $('cv3d').style.visibility = 'hidden'; $('gizmo').style.visibility = 'hidden'; $('meshStyle').hidden = false; $('legend').hidden = true;
+  $('canalSmooth').hidden = true;
+  if (!F) { $('empty3d').style.display = ''; meshViewer.parts = []; meshViewer.draw(); return; }
+  $('empty3d').style.display = 'none';
+  const done = () => { meshViewer.style = MESH_STYLES[$('meshStyle').value] || MESH_STYLES.red; meshViewer.draw(); };
+  if (F.mesh && meshViewer.cur === F.mesh) { done(); return; }
+  showProgress('模型表示の面を作成中…', 0.5);
+  setTimeout(() => {
+    try {
+      const t0 = performance.now();
+      if (!F.mesh) F.mesh = buildToothMeshes(F);
+      // 画面の上＝頭側、手前＝唇頬側（前方）。ローカル軸の患者方向（dirsL）から求める
+      const D = S.seg.dirsL, up = [D[0][2], D[1][2], D[2][2]], front = [-D[0][1], -D[1][1], -D[2][1]];
+      meshViewer.setMeshes(F.mesh, up, front); meshViewer.cur = F.mesh; done();
+      if (window.DEBUG_SEP) console.log('mesh', Math.round(performance.now() - t0), 'ms', F.mesh.body.idx.length / 3, F.mesh.enamel.idx.length / 3, F.mesh.canal.idx.length / 3);
+      setStatus('模型表示：根管・エナメル質・象牙質の面をなめらかにして表示しています（表示だけで計測値は変わりません）。ドラッグで回転、ホイールで拡大、ダブルクリックで元の向き');
+    } finally { hideProgress(); }
+  }, 30);
+}
+function hideMesh() {
+  $('cvMesh').hidden = true; $('cv3d').style.visibility = ''; $('gizmo').style.visibility = ''; $('meshStyle').hidden = true; $('canalSmooth').hidden = false;
+  if (renderer.mode !== 'ct') $('legend').hidden = false;
+}
+$('meshStyle').addEventListener('change', () => { if (meshViewer) { meshViewer.style = MESH_STYLES[$('meshStyle').value]; meshViewer.draw(); } });
 (function spin() {
   if ($('autoRot').checked && renderer.has) { renderer.yaw += 0.012; renderer.request(); }
   requestAnimationFrame(spin);
