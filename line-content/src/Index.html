@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LINE配信コンテンツ</title>
+<style>
+  :root {
+    --bg: #f4f6f5; --surface: #fff; --surface-2: #f8faf9; --border: #dde3e0;
+    --text: #1d2725; --muted: #64716d; --accent: #0f766e; --accent-soft: #e0f2ef;
+    --line: #06c755; --line-soft: #e6f9ee;
+    --danger: #b42318; --danger-soft: #fdecea; --warn: #9a6700; --warn-soft: #fff4d6;
+    --info: #1d4ed8; --info-soft: #e5edff;
+    --radius: 10px; --shadow: 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+    font-size: 14px; line-height: 1.6; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .header-inner { max-width: 1200px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 16px; }
+  .brand small { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 12px; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button { border: 0; background: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .spacer { flex: 1; }
+  .demo-badge { background: var(--warn-soft); color: var(--warn); padding: 3px 10px; border-radius: 99px; font-size: 12px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 60px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  h3 { font-size: 15px; margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+
+  .btn { border: 1px solid var(--border); background: var(--surface); padding: 7px 14px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.line { background: var(--line); border-color: var(--line); color: #fff; font-weight: 600; }
+  .btn.danger { color: var(--danger); border-color: #f1c4bf; }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+  .grid { display: grid; gap: 12px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 16px; }
+  .kpi .label { color: var(--muted); font-size: 12px; }
+  .kpi .value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+
+  .notice { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; background: var(--warn-soft); color: var(--warn); }
+  .notice.info { background: var(--info-soft); color: var(--info); }
+
+  .bar-row { display: grid; grid-template-columns: 190px 1fr 40px; gap: 8px; align-items: center; padding: 3px 0; }
+  .bar-row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 12px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+  .bar-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-row.zero .name { color: var(--danger); }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  input[type=text], input[type=search], input[type=datetime-local], select, textarea {
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; background: #fff; }
+  textarea { width: 100%; resize: vertical; }
+  label.field { display: block; margin-bottom: 10px; }
+  label.field > span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  label.field input, label.field select { width: 100%; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--border); border-radius: 99px; padding: 4px 12px; cursor: pointer; background: #fff; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: var(--surface-2); }
+  .pre { white-space: pre-wrap; }
+
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; }
+  .st-アイデア, .st-下書き { background: var(--surface-2); }
+  .st-原稿あり, .st-承認済み { background: var(--info-soft); color: var(--info); border-color: transparent; }
+  .st-配信予約, .st-配信中 { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .st-配信済み { background: var(--line-soft); color: #067a37; border-color: transparent; }
+  .st-エラー { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+  .st-見送り { color: var(--muted); }
+
+  .editor { grid-template-columns: 1fr 340px; align-items: start; }
+  @media (max-width: 960px) { .editor { grid-template-columns: 1fr; } }
+  .phone { background: #8cabd8; border-radius: 18px; padding: 14px 12px; min-height: 300px; }
+  .bubble { background: #fff; border-radius: 16px; padding: 10px 12px; white-space: pre-wrap; word-break: break-word; font-size: 13px; max-width: 92%; }
+  .counter { text-align: right; font-size: 12px; color: var(--muted); }
+  .checks { white-space: pre-wrap; font-size: 13px; background: var(--surface-2); border-radius: 8px; padding: 10px; }
+  .checks.has-issue { background: var(--danger-soft); color: var(--danger); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+  dialog { border: 0; border-radius: 12px; padding: 0; width: min(560px, 94vw); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  .dlg-body { padding: 18px; }
+  .dlg-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  #busy { position: fixed; inset: 0; background: rgba(255,255,255,.6); display: none; align-items: center; justify-content: center; z-index: 100; flex-direction: column; gap: 10px; }
+  #busy.on { display: flex; }
+  .spinner { width: 34px; height: 34px; border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1d2725; color: #fff; padding: 10px 18px; border-radius: 8px; display: none; z-index: 110; max-width: 90vw; }
+  #toast.error { background: var(--danger); }
+  .empty { color: var(--muted); padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">LINE配信コンテンツ<small>Mirai Dental</small></div>
+    <nav id="nav">
+      <button data-view="home" class="active">ホーム</button>
+      <button data-view="ideas">① ネタ集め</button>
+      <button data-view="posts">② 原稿・配信</button>
+      <button data-view="genres">ジャンル設定</button>
+    </nav>
+    <div class="spacer"></div>
+    <span id="demo" class="demo-badge" hidden>デモ表示（保存・配信はされません）</span>
+    <span id="user" class="muted small"></span>
+  </div>
+</header>
+<main id="main"></main>
+
+<dialog id="dlg"><div class="dlg-body" id="dlg-body"></div><div class="dlg-foot" id="dlg-foot"></div></dialog>
+<div id="busy"><div class="spinner"></div><div id="busy-text" class="muted"></div></div>
+<div id="toast"></div>
+
+<script>
+const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+let DATA = null;
+let VIEW = 'home';
+let CURRENT_POST = null;
+let IDEA_FILTER = { genre: '', status: 'アイデア', q: '' };
+let POST_FILTER = '';
+let LINE_STATUS = null;
+
+// ───── サーバー呼び出し ─────
+function call(name, ...args) {
+  if (!IS_GAS) return Demo.call(name, ...args);
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args);
+  });
+}
+async function run(label, name, ...args) {
+  busy(label);
+  try {
+    const result = await call(name, ...args);
+    if (result && result.genres) DATA = result;
+    return result;
+  } catch (e) {
+    toast(e.message || String(e), true);
+    throw e;
+  } finally {
+    busy(null);
+  }
+}
+function busy(text) {
+  document.getElementById('busy').classList.toggle('on', !!text);
+  document.getElementById('busy-text').textContent = text || '';
+}
+function toast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = isError ? 'error' : ''; t.style.display = 'block';
+  clearTimeout(t._timer); t._timer = setTimeout(() => t.style.display = 'none', isError ? 7000 : 3000);
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tag = s => `<span class="tag st-${esc(s)}">${esc(s)}</span>`;
+
+// ───── 画面切り替え ─────
+document.getElementById('nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  show(b.dataset.view);
+});
+function show(view) {
+  VIEW = view;
+  if (view !== 'posts') CURRENT_POST = null;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  render();
+  window.scrollTo(0, 0);
+}
+function render() {
+  const main = document.getElementById('main');
+  main.innerHTML = { home: renderHome, ideas: renderIdeas, posts: renderPosts, genres: renderGenres }[VIEW]();
+  bind[VIEW] && bind[VIEW]();
+}
+const bind = {};
+
+// ───── ホーム ─────
+function renderHome() {
+  const s = DATA.settings;
+  const warn = [];
+  if (!s.hasClaude) warn.push('Claude APIキー（CLAUDE_API_KEY）が未設定です。ネタ出し・原稿作成ができません。');
+  if (!s.hasLine) warn.push('LINEのチャネルアクセストークン（LINE_CHANNEL_ACCESS_TOKEN）が未設定です。配信できません。');
+  if (!s.hasTestUsers) warn.push('テスト送信先（LINE_TEST_USER_IDS）が未設定です。配信前の確認送信ができません。');
+
+  const posts = DATA.posts;
+  const ideasOpen = DATA.ideas.filter(i => i.status === 'アイデア').length;
+  const drafts = posts.filter(p => p.status === '下書き').length;
+  const waiting = posts.filter(p => p.status === '承認済み' || p.status === '配信予約').length;
+  const monthKey = new Date().toISOString().slice(0, 7);
+  const sentMonth = posts.filter(p => p.status === '配信済み' && String(p.sentAt).slice(0, 7) === monthKey).length;
+
+  // 直近90日の配信のジャンル配分（足りないジャンルが分かるように）
+  const since = Date.now() - 90 * 864e5;
+  const recent = posts.filter(p => p.status === '配信済み' && new Date(String(p.sentAt).replace(' ', 'T')).getTime() >= since);
+  const active = DATA.genres.filter(g => g.active === 'TRUE');
+  const counts = active.map(g => ({ name: g.name, n: recent.filter(p => p.genre === g.name).length }));
+  const max = Math.max(1, ...counts.map(c => c.n));
+  const bars = counts.map(c => `<div class="bar-row ${c.n === 0 ? 'zero' : ''}">
+      <div class="name" title="${esc(c.name)}">${esc(c.name)}</div>
+      <div class="bar"><span style="width:${c.n / max * 100}%"></span></div>
+      <div class="num">${c.n}</div></div>`).join('');
+  const missing = counts.filter(c => c.n === 0).map(c => c.name);
+
+  const upcoming = posts.filter(p => p.status === '配信予約').sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  const lastSent = posts.filter(p => p.status === '配信済み').sort((a, b) => b.sentAt.localeCompare(a.sentAt)).slice(0, 5);
+
+  const q = LINE_STATUS && LINE_STATUS.quota;
+  const quotaText = !s.hasLine ? '未接続' : !LINE_STATUS ? '<button class="btn small" id="load-line">確認する</button>'
+    : q.type === 'none' ? `${q.used.toLocaleString()} 通（上限なし）` : `${q.used.toLocaleString()} / ${q.limit.toLocaleString()} 通`;
+  const fol = LINE_STATUS && LINE_STATUS.followers;
+
+  return `
+    ${warn.map(w => `<div class="notice">${esc(w)}</div>`).join('')}
+    <div class="grid kpis">
+      <div class="card kpi"><div class="label">未使用のネタ</div><div class="value">${ideasOpen}</div></div>
+      <div class="card kpi"><div class="label">承認待ちの下書き</div><div class="value">${drafts}</div></div>
+      <div class="card kpi"><div class="label">配信待ち（承認済み・予約）</div><div class="value">${waiting}</div></div>
+      <div class="card kpi"><div class="label">今月の配信</div><div class="value">${sentMonth}</div></div>
+      <div class="card kpi"><div class="label">LINE 今月の送信数</div><div class="value" style="font-size:16px">${quotaText}</div>
+        ${fol ? `<div class="muted small">友だち ${fol.followers.toLocaleString()} 人（ブロック ${fol.blocks.toLocaleString()}）</div>` : ''}</div>
+    </div>
+    <div class="grid two">
+      <div class="card">
+        <h3>直近90日の配信ジャンル</h3>
+        ${bars || '<div class="empty">有効なジャンルがありません</div>'}
+        ${missing.length ? `<div class="actions"><button class="btn primary" id="fill-missing">配信していないジャンルでネタを出す（${missing.length}）</button></div>` : ''}
+      </div>
+      <div class="card">
+        <h3>配信予約</h3>
+        ${upcoming.length ? `<table>${upcoming.map(p => `<tr class="clickable" data-post="${p.id}"><td style="white-space:nowrap">${esc(p.scheduledAt)}</td><td>${esc(p.title)}<div class="muted small">${esc(p.genre)}</div></td></tr>`).join('')}</table>` : '<div class="empty">予約はありません</div>'}
+        <h3 style="margin-top:16px">最近の配信</h3>
+        ${lastSent.length ? `<table>${lastSent.map(p => `<tr class="clickable" data-post="${p.id}"><td style="white-space:nowrap">${esc(String(p.sentAt).slice(0, 16))}</td><td>${esc(p.title)}<div class="muted small">${esc(p.genre)}</div></td></tr>`).join('')}</table>` : '<div class="empty">まだ配信はありません</div>'}
+      </div>
+    </div>`;
+}
+bind.home = () => {
+  const lb = document.getElementById('load-line');
+  if (lb) lb.onclick = async () => { LINE_STATUS = await run('LINEの状況を確認中…', 'getLineStatus'); render(); };
+  const fm = document.getElementById('fill-missing');
+  if (fm) fm.onclick = () => {
+    const since = Date.now() - 90 * 864e5;
+    const recent = DATA.posts.filter(p => p.status === '配信済み' && new Date(String(p.sentAt).replace(' ', 'T')).getTime() >= since);
+    const names = DATA.genres.filter(g => g.active === 'TRUE' && !recent.some(p => p.genre === g.name)).map(g => g.name);
+    openGenerateDialog(names);
+  };
+  document.querySelectorAll('[data-post]').forEach(tr => tr.onclick = () => openPost(tr.dataset.post));
+};
+
+// ───── ① ネタ集め ─────
+function renderIdeas() {
+  const f = IDEA_FILTER;
+  const list = DATA.ideas
+    .filter(i => !f.genre || i.genre === f.genre)
+    .filter(i => !f.status || i.status === f.status)
+    .filter(i => !f.q || (i.title + i.points + i.target).includes(f.q))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const genreOpts = DATA.genres.map(g => `<option ${g.name === f.genre ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
+  const statusOpts = ['アイデア', '原稿あり', '配信済み', '見送り'].map(s => `<option ${s === f.status ? 'selected' : ''}>${s}</option>`).join('');
+  return `
+    <div class="toolbar">
+      <h2 style="margin:0">ネタ帳</h2>
+      <div class="spacer"></div>
+      <button class="btn" id="add-idea">＋ 手で追加</button>
+      <button class="btn primary" id="gen">✨ AIでネタを集める</button>
+    </div>
+    <div class="toolbar">
+      <select id="f-genre"><option value="">すべてのジャンル</option>${genreOpts}</select>
+      <select id="f-status"><option value="">すべての状態</option>${statusOpts}</select>
+      <input type="search" id="f-q" placeholder="キーワード" value="${esc(f.q)}">
+      <span class="muted small">${list.length} 件</span>
+    </div>
+    <div class="card" style="padding:0">
+      ${list.length ? `<table>
+        <tr><th>ジャンル</th><th>テーマ・要点</th><th>対象・時期</th><th>状態</th><th></th></tr>
+        ${list.map(i => `<tr>
+          <td style="width:150px"><span class="tag">${esc(i.genre)}</span></td>
+          <td><b>${esc(i.title)}</b><div class="pre muted small">${esc(i.points)}</div></td>
+          <td style="width:200px" class="small">${esc(i.target)}<div class="muted">${esc(i.season)}</div></td>
+          <td style="width:90px">${tag(i.status)}<div class="muted small">${esc(i.source)}</div></td>
+          <td style="width:170px;text-align:right">
+            <button class="btn small primary" data-draft="${i.id}">原稿を作る</button>
+            <button class="btn small" data-edit-idea="${i.id}">編集</button>
+          </td></tr>`).join('')}
+      </table>` : '<div class="empty">ネタがありません。「AIでネタを集める」から始めましょう。</div>'}
+    </div>`;
+}
+bind.ideas = () => {
+  document.getElementById('gen').onclick = () => openGenerateDialog([]);
+  document.getElementById('add-idea').onclick = () => openIdeaDialog(null);
+  document.getElementById('f-genre').onchange = e => { IDEA_FILTER.genre = e.target.value; render(); };
+  document.getElementById('f-status').onchange = e => { IDEA_FILTER.status = e.target.value; render(); };
+  document.getElementById('f-q').oninput = debounce(e => { IDEA_FILTER.q = e.target.value; render(); document.getElementById('f-q').focus(); }, 400);
+  document.querySelectorAll('[data-draft]').forEach(b => b.onclick = () => openDraftDialog(b.dataset.draft));
+  document.querySelectorAll('[data-edit-idea]').forEach(b => b.onclick = () => openIdeaDialog(b.dataset.editIdea));
+};
+
+function openGenerateDialog(preselected) {
+  const active = DATA.genres.filter(g => g.active === 'TRUE');
+  const selected = new Set(preselected);
+  const now = new Date();
+  const months = [0, 1, 2].map(k => { const d = new Date(now.getFullYear(), now.getMonth() + k, 1); return `${d.getFullYear()}年${d.getMonth() + 1}月`; });
+  dialog(`
+    <h3>AIでネタを集める</h3>
+    <label class="field"><span>ジャンル（複数選べます）</span>
+      <div class="chips" id="g-chips">${active.map(g => `<span class="chip ${selected.has(g.name) ? 'on' : ''}" data-name="${esc(g.name)}" title="${esc(g.description)}">${esc(g.name)}</span>`).join('')}</div>
+      <div style="margin-top:6px"><button class="btn small" id="g-all">すべて選ぶ</button> <button class="btn small" id="g-none">選択を外す</button></div>
+    </label>
+    <div class="grid two">
+      <label class="field"><span>配信する時期</span><select id="g-month">${months.map(m => `<option>${m}</option>`).join('')}</select></label>
+      <label class="field"><span>件数</span><select id="g-count">${[3, 5, 8, 10, 15].map(n => `<option ${n === 5 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    </div>
+    <label class="field"><span>追加の希望（任意）</span>
+      <textarea id="g-req" rows="2" placeholder="例: 高齢の患者さんが多いので、そちら向けを多めに／来月からマウスピース矯正を始めるので紹介したい"></textarea></label>
+    <div class="muted small">これまでのネタと重ならないように作ります。</div>
+  `, [
+    ['キャンセル', 'btn', close => close()],
+    ['ネタを集める', 'btn primary', async close => {
+      const genres = [...document.querySelectorAll('#g-chips .chip.on')].map(c => c.dataset.name);
+      if (!genres.length) return toast('ジャンルを選んでください', true);
+      const opts = { genres, month: val('g-month'), count: Number(val('g-count')), request: val('g-req') };
+      close();
+      await run('Claude がネタを考えています…（30秒〜1分ほど）', 'generateIdeas', opts);
+      IDEA_FILTER = { genre: '', status: 'アイデア', q: '' };
+      show('ideas');
+      toast('ネタを追加しました');
+    }],
+  ]);
+  document.getElementById('g-chips').onclick = e => { const c = e.target.closest('.chip'); if (c) c.classList.toggle('on'); };
+  document.getElementById('g-all').onclick = () => document.querySelectorAll('#g-chips .chip').forEach(c => c.classList.add('on'));
+  document.getElementById('g-none').onclick = () => document.querySelectorAll('#g-chips .chip').forEach(c => c.classList.remove('on'));
+}
+
+function openIdeaDialog(id) {
+  const i = id ? DATA.ideas.find(x => x.id === id) : { genre: (DATA.genres[0] || {}).name, status: 'アイデア' };
+  dialog(`
+    <h3>${id ? 'ネタを編集' : 'ネタを追加'}</h3>
+    <label class="field"><span>ジャンル</span><select id="i-genre">${DATA.genres.map(g => `<option ${g.name === i.genre ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
+    <label class="field"><span>テーマ</span><input type="text" id="i-title" value="${esc(i.title)}"></label>
+    <label class="field"><span>伝えたい要点</span><textarea id="i-points" rows="4">${esc(i.points)}</textarea></label>
+    <div class="grid two">
+      <label class="field"><span>対象の患者さん</span><input type="text" id="i-target" value="${esc(i.target)}"></label>
+      <label class="field"><span>時期</span><input type="text" id="i-season" value="${esc(i.season)}"></label>
+    </div>
+    <div class="grid two">
+      <label class="field"><span>状態</span><select id="i-status">${['アイデア', '原稿あり', '配信済み', '見送り'].map(s => `<option ${s === i.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      <label class="field"><span>メモ</span><input type="text" id="i-memo" value="${esc(i.memo)}"></label>
+    </div>
+  `, [
+    ...(id ? [['削除', 'btn danger', async close => {
+      if (!confirm('このネタを削除しますか？')) return;
+      close(); await run('削除中…', 'deleteIdea', id); render();
+    }]] : []),
+    ['キャンセル', 'btn', close => close()],
+    ['保存', 'btn primary', async close => {
+      const obj = Object.assign({}, i, { genre: val('i-genre'), title: val('i-title'), points: val('i-points'),
+        target: val('i-target'), season: val('i-season'), status: val('i-status'), memo: val('i-memo') });
+      close(); await run('保存中…', 'saveIdea', obj); render();
+    }],
+  ]);
+}
+
+function openDraftDialog(ideaId) {
+  const i = DATA.ideas.find(x => x.id === ideaId);
+  dialog(`
+    <h3>原稿を作る</h3>
+    <p><b>${esc(i.title)}</b><br><span class="muted small">${esc(i.genre)}</span></p>
+    <div class="pre small muted" style="margin-bottom:10px">${esc(i.points)}</div>
+    <label class="field"><span>追加の希望（任意）</span>
+      <textarea id="d-req" rows="2" placeholder="例: もっとくだけた口調で／院長からのひとことを入れて／子ども向けにやさしく"></textarea></label>
+  `, [
+    ['キャンセル', 'btn', close => close()],
+    ['Claude で原稿を作る', 'btn primary', async close => {
+      const req = val('d-req');
+      close();
+      const data = await run('Claude が原稿を書いています…（30秒〜1分ほど）', 'draftPost', ideaId, req);
+      openPost(data.focusPostId);
+    }],
+  ]);
+}
+
+// ───── ② 原稿・配信 ─────
+function renderPosts() {
+  if (CURRENT_POST) return renderPostEditor();
+  const list = DATA.posts.filter(p => !POST_FILTER || p.status === POST_FILTER)
+    .sort((a, b) => (b.sentAt || b.scheduledAt || b.updatedAt).localeCompare(a.sentAt || a.scheduledAt || a.updatedAt));
+  return `
+    <div class="toolbar">
+      <h2 style="margin:0">原稿・配信</h2>
+      <select id="p-status"><option value="">すべての状態</option>${['下書き', '承認済み', '配信予約', '配信済み', 'エラー'].map(s => `<option ${s === POST_FILTER ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <span class="muted small">${list.length} 件</span>
+      <div class="spacer"></div>
+      <span class="muted small">原稿は「① ネタ集め」のネタから作ります</span>
+    </div>
+    <div class="card" style="padding:0">
+      ${list.length ? `<table>
+        <tr><th>状態</th><th>タイトル</th><th>ジャンル</th><th>日時</th></tr>
+        ${list.map(p => `<tr class="clickable" data-post="${p.id}">
+          <td style="width:90px">${tag(p.status)}</td>
+          <td><b>${esc(p.title)}</b><div class="muted small">${esc(p.body.slice(0, 60))}…</div></td>
+          <td style="width:170px"><span class="tag">${esc(p.genre)}</span></td>
+          <td style="width:150px" class="small">${p.sentAt ? '配信 ' + esc(p.sentAt.slice(0, 16)) : p.scheduledAt ? '予約 ' + esc(p.scheduledAt) : '更新 ' + esc(p.updatedAt.slice(0, 16))}</td>
+        </tr>`).join('')}
+      </table>` : '<div class="empty">原稿はまだありません</div>'}
+    </div>`;
+}
+function openPost(id) { CURRENT_POST = id; VIEW = 'posts'; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === 'posts')); render(); window.scrollTo(0, 0); }
+
+function renderPostEditor() {
+  const p = DATA.posts.find(x => x.id === CURRENT_POST);
+  if (!p) { CURRENT_POST = null; return renderPosts(); }
+  const locked = p.status === '配信済み' || p.status === '配信中';
+  const hasIssue = /\[要修正\]/.test(p.checkNotes);
+  const minDate = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16);
+  return `
+    <div class="toolbar">
+      <button class="btn small" id="back">← 一覧へ</button>
+      ${tag(p.status)} <span class="tag">${esc(p.genre)}</span>
+      ${p.approvedBy ? `<span class="muted small">承認: ${esc(p.approvedBy)} ${esc(p.approvedAt.slice(0, 16))}</span>` : ''}
+      ${p.sentAt ? `<span class="muted small">配信: ${esc(p.sentAt.slice(0, 16))}（${esc(p.sentBy)}）</span>` : ''}
+    </div>
+    ${p.status === 'エラー' ? `<div class="notice" style="background:var(--danger-soft);color:var(--danger)">配信エラー: ${esc(p.error)}<br>内容を確認して、もう一度承認すると再配信できます。</div>` : ''}
+    <div class="grid editor">
+      <div class="card">
+        <label class="field"><span>タイトル（管理用・患者さんには表示されません）</span><input type="text" id="e-title" value="${esc(p.title)}" ${locked ? 'disabled' : ''}></label>
+        <label class="field"><span>本文（この文章がそのまま LINE で届きます）</span>
+          <textarea id="e-body" rows="18" ${locked ? 'disabled' : ''}>${esc(p.body)}</textarea></label>
+        <div class="counter" id="e-count"></div>
+        <h3 style="margin-top:8px">医療広告ガイドラインのチェック（AI）</h3>
+        <div class="checks ${hasIssue ? 'has-issue' : ''}">${esc(p.checkNotes || '未チェック')}</div>
+        <div class="muted small" style="margin-top:4px">AIのチェックは参考です。最終確認は必ず人の目で行ってください。</div>
+        ${locked ? '' : `<div class="actions">
+          <button class="btn" id="save">保存</button>
+          <button class="btn" id="recheck">もう一度チェック</button>
+          <button class="btn" id="test">自分にテスト送信</button>
+          <div class="spacer"></div>
+          <button class="btn danger" id="del">削除</button>
+        </div>`}
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:12px">
+          <h3>スマホでの見え方</h3>
+          <div class="phone"><div class="bubble" id="preview">${esc(p.body)}</div></div>
+        </div>
+        ${locked ? '' : `<div class="card">
+          <h3>承認・配信</h3>
+          ${p.status === '下書き' || p.status === 'エラー' ? `
+            <p class="small muted">内容とチェック結果を確認したら承認してください。承認後に本文を書き換えると、承認は取り消されます。</p>
+            <button class="btn primary" id="approve" style="width:100%">承認する</button>` : `
+            <label class="field"><span>配信日時を予約</span><input type="datetime-local" id="sched" min="${minDate}" value="${esc(p.scheduledAt.replace(' ', 'T'))}"></label>
+            <button class="btn" id="schedule" style="width:100%;margin-bottom:8px">${p.status === '配信予約' ? '予約日時を変更' : 'この日時で予約する'}</button>
+            <button class="btn line" id="send" style="width:100%;margin-bottom:8px">今すぐ友だち全員に配信</button>
+            <button class="btn small" id="unapprove" style="width:100%">${p.status === '配信予約' ? '予約・承認を取り消す' : '承認を取り消す'}</button>
+            <p class="small muted">予約配信は15分おきに確認して送ります。</p>`}
+        </div>`}
+      </div>
+    </div>`;
+}
+bind.posts = () => {
+  if (!CURRENT_POST) {
+    document.getElementById('p-status').onchange = e => { POST_FILTER = e.target.value; render(); };
+    document.querySelectorAll('[data-post]').forEach(tr => tr.onclick = () => openPost(tr.dataset.post));
+    return;
+  }
+  const p = DATA.posts.find(x => x.id === CURRENT_POST);
+  if (!p) return;
+  const body = document.getElementById('e-body');
+  const count = () => { document.getElementById('e-count').textContent = `${body.value.length} 文字`; document.getElementById('preview').textContent = body.value; };
+  body.oninput = count; count();
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  const edited = () => body.value !== p.body || val('e-title') !== p.title;
+  const saveIfEdited = async () => { if (edited()) await run('保存中…', 'savePost', { id: p.id, title: val('e-title'), body: body.value }); };
+
+  on('back', () => {
+    if (edited() && !confirm('保存していない変更があります。破棄して一覧に戻りますか？')) return;
+    CURRENT_POST = null; render();
+  });
+  on('save', async () => { await run('保存中…', 'savePost', { id: p.id, title: val('e-title'), body: body.value }); render(); toast('保存しました'); });
+  on('recheck', async () => { await saveIfEdited(); await run('Claude がチェックしています…', 'recheckPost', p.id, body.value); render(); toast('チェックしました'); });
+  on('test', async () => { const msg = await run('テスト送信中…', 'testSendPost', p.id, body.value); toast(msg); });
+  on('del', async () => { if (!confirm('この原稿を削除しますか？')) return; await run('削除中…', 'deletePost', p.id); CURRENT_POST = null; render(); });
+  on('approve', async () => {
+    await saveIfEdited();
+    const cur = DATA.posts.find(x => x.id === p.id);
+    if (/\[要修正\]/.test(cur.checkNotes) && !confirm('AIチェックで「要修正」の指摘があります。確認のうえ承認しますか？')) return;
+    await run('承認中…', 'approvePost', p.id); render(); toast('承認しました');
+  });
+  on('unapprove', async () => { await run('処理中…', 'unapprovePost', p.id); render(); });
+  on('schedule', async () => {
+    if (edited()) return toast('本文が変更されています。保存すると承認が外れるため、先に保存して承認し直してください', true);
+    const v = val('sched'); if (!v) return toast('配信日時を選んでください', true);
+    await run('予約中…', 'schedulePost', p.id, v); render(); toast('予約しました');
+  });
+  on('send', () => {
+    if (edited()) return toast('本文が変更されています。保存して承認し直してから配信してください', true);
+    dialog(`
+      <h3>友だち全員に配信します</h3>
+      <p>LINE公式アカウントの友だち全員に、次のメッセージを今すぐ送ります。<b>送信後は取り消せません。</b></p>
+      <div class="phone" style="min-height:0;max-height:300px;overflow:auto"><div class="bubble">${esc(p.body)}</div></div>
+      <label class="field" style="margin-top:12px"><span>確認のため「配信」と入力してください</span><input type="text" id="confirm-word"></label>
+    `, [
+      ['キャンセル', 'btn', close => close()],
+      ['配信する', 'btn line', async close => {
+        if (val('confirm-word') !== '配信') return toast('「配信」と入力してください', true);
+        close();
+        await run('配信しています…', 'sendPostNow', p.id);
+        render(); toast('配信しました');
+      }],
+    ]);
+  });
+};
+
+// ───── ジャンル設定 ─────
+function renderGenres() {
+  return `
+    <div class="toolbar"><h2 style="margin:0">ジャンル設定</h2><div class="spacer"></div><button class="btn primary" id="add-genre">＋ ジャンルを追加</button></div>
+    <p class="muted small">患者さんに発信するジャンルの一覧です。「説明・狙い」はAIがネタを考えるときの手がかりになります。使わないジャンルは無効にできます。</p>
+    <div class="card" style="padding:0"><table>
+      <tr><th>順</th><th>ジャンル</th><th>説明・狙い</th><th>ネタ / 配信</th><th>有効</th><th></th></tr>
+      ${DATA.genres.map(g => `<tr>
+        <td style="width:40px">${esc(g.sortOrder)}</td>
+        <td style="width:220px"><b>${esc(g.name)}</b></td>
+        <td class="small">${esc(g.description)}</td>
+        <td style="width:90px" class="small">${DATA.ideas.filter(i => i.genre === g.name).length} / ${DATA.posts.filter(p => p.genre === g.name && p.status === '配信済み').length}</td>
+        <td style="width:60px">${g.active === 'TRUE' ? '✔' : '<span class="muted">—</span>'}</td>
+        <td style="width:70px"><button class="btn small" data-genre="${g.id}">編集</button></td></tr>`).join('')}
+    </table></div>`;
+}
+bind.genres = () => {
+  document.getElementById('add-genre').onclick = () => openGenreDialog(null);
+  document.querySelectorAll('[data-genre]').forEach(b => b.onclick = () => openGenreDialog(b.dataset.genre));
+};
+function openGenreDialog(id) {
+  const g = id ? DATA.genres.find(x => x.id === id) : { active: 'TRUE', sortOrder: DATA.genres.length + 1 };
+  dialog(`
+    <h3>${id ? 'ジャンルを編集' : 'ジャンルを追加'}</h3>
+    <label class="field"><span>ジャンル名</span><input type="text" id="gn-name" value="${esc(g.name)}"></label>
+    <label class="field"><span>説明・狙い（AIへの手がかり）</span><textarea id="gn-desc" rows="3">${esc(g.description)}</textarea></label>
+    <div class="grid two">
+      <label class="field"><span>並び順</span><input type="text" id="gn-order" value="${esc(g.sortOrder)}"></label>
+      <label class="field"><span>状態</span><select id="gn-active"><option value="TRUE" ${g.active === 'TRUE' ? 'selected' : ''}>有効</option><option value="FALSE" ${g.active !== 'TRUE' ? 'selected' : ''}>無効</option></select></label>
+    </div>
+    ${id ? '<div class="muted small">ジャンル名を変えても、作成済みのネタ・原稿のジャンル名は変わりません。</div>' : ''}
+  `, [
+    ...(id ? [['削除', 'btn danger', async close => {
+      if (!confirm('このジャンルを削除しますか？（ネタ・原稿は残ります）')) return;
+      close(); await run('削除中…', 'deleteGenre', id); render();
+    }]] : []),
+    ['キャンセル', 'btn', close => close()],
+    ['保存', 'btn primary', async close => {
+      const obj = Object.assign({}, g, { name: val('gn-name').trim(), description: val('gn-desc'), sortOrder: Number(val('gn-order')) || 0, active: val('gn-active') });
+      close(); await run('保存中…', 'saveGenre', obj); render();
+    }],
+  ]);
+}
+
+// ───── 共通 ─────
+function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+function dialog(html, buttons) {
+  const d = document.getElementById('dlg');
+  document.getElementById('dlg-body').innerHTML = html;
+  const foot = document.getElementById('dlg-foot'); foot.innerHTML = '';
+  const close = () => d.close();
+  buttons.forEach(([label, cls, fn]) => {
+    const b = document.createElement('button'); b.className = cls; b.textContent = label;
+    b.onclick = () => fn(close); foot.appendChild(b);
+  });
+  d.showModal();
+}
+
+// ───── デモ（GAS 以外で開いたとき。保存・配信はしない） ─────
+const Demo = {
+  data: null,
+  init() {
+    const genres = [['予防・定期検診', '定期検診の大切さ'], ['歯周病と全身の健康', '糖尿病・心疾患とのつながり'], ['セルフケア（歯みがき・フロス）', 'フロス・歯間ブラシ'],
+      ['小児歯科・子どもの歯', '仕上げみがき・フッ素'], ['矯正歯科', '相談の目安'], ['季節・行事の話題', '時期に合わせたお口の話']]
+      .map((g, i) => ({ id: 'g' + i, name: g[0], description: g[1], active: 'TRUE', sortOrder: i + 1 }));
+    const ideas = [
+      { id: 'i1', genre: '季節・行事の話題', title: '年末年始の「ダラダラ食べ」に注意', points: '・お餅やお菓子をつまみ続けると口の中が酸性のまま\n・食べる時間を決める\n・休診日前に気になる歯は早めに相談', target: '全年代', season: '12月：年末年始の休みに向けて', source: 'AI', status: 'アイデア', memo: '', createdAt: '2026-12-14 10:00:00' },
+      { id: 'i2', genre: '歯周病と全身の健康', title: '歯ぐきの出血、放っておいていませんか？', points: '・出血は歯周病のサイン\n・糖尿病との深い関係\n・定期的なクリーニングで予防', target: '40代以上', season: '通年', source: 'AI', status: '原稿あり', memo: '', createdAt: '2026-12-13 10:00:00' },
+    ];
+    const posts = [
+      { id: 'p1', ideaId: 'i2', genre: '歯周病と全身の健康', title: '歯ぐきの出血', body: '【歯みがきのとき、血が出ていませんか？】\n\n歯ぐきからの出血は、歯周病の初期サインのことがあります🦷\n\n歯周病は痛みが少なく、気づかないうちに進みやすい病気です。\nまた、糖尿病などの全身の病気とも関係があることがわかってきました。\n\n✅ 歯みがきで出血する\n✅ 歯ぐきが腫れぼったい\n✅ 口のにおいが気になる\n\nひとつでも当てはまる方は、お気軽にご相談ください。\n定期的なクリーニングで、お口と体の健康を守りましょう😊\n\nご予約はこちら\nhttps://example.com/reserve', checkNotes: '[注意] 「関係があることがわかってきました」→ 断定を避けた表現で問題ありませんが、出典を院内で確認しておくと安心です', status: '下書き', scheduledAt: '', approvedBy: '', approvedAt: '', sentAt: '', sentBy: '', lineRequestId: '', error: '', createdAt: '2026-12-13 11:00:00', updatedAt: '2026-12-13 11:00:00' },
+      { id: 'p2', ideaId: '', genre: '予防・定期検診', title: '定期検診のおすすめ', body: '【3か月に1度の定期検診で、むし歯・歯周病を予防】\n…', checkNotes: '指摘なし', status: '配信済み', scheduledAt: '', approvedBy: 'staff@example.com', approvedAt: '2026-12-01 09:00:00', sentAt: '2026-12-01 12:00:00', sentBy: '予約配信', lineRequestId: 'x', error: '', createdAt: '2026-11-30 10:00:00', updatedAt: '2026-12-01 12:00:00' },
+    ];
+    this.data = { genres, ideas, posts, user: 'demo@example.com', settings: { clinicName: 'Mirai Dental', reserveUrl: '', hasClaude: true, hasLine: true, hasTestUsers: true } };
+  },
+  call(name, ...args) {
+    return new Promise((resolve, reject) => setTimeout(() => {
+      const d = this.data;
+      if (name === 'getAllData') return resolve(d);
+      if (name === 'getLineStatus') return resolve({ quota: { type: 'limited', limit: 5000, used: 1240 }, followers: { followers: 1530, targetedReaches: 1400, blocks: 130 } });
+      if (name === 'savePost') { const p = d.posts.find(x => x.id === args[0].id); Object.assign(p, args[0]); return resolve(d); }
+      if (name === 'approvePost') { const p = d.posts.find(x => x.id === args[0]); p.status = '承認済み'; p.approvedBy = d.user; p.approvedAt = '2026-12-14 12:00:00'; return resolve(d); }
+      if (name === 'unapprovePost') { const p = d.posts.find(x => x.id === args[0]); p.status = '下書き'; p.approvedBy = ''; p.scheduledAt = ''; return resolve(d); }
+      if (name === 'schedulePost') { const p = d.posts.find(x => x.id === args[0]); p.status = '配信予約'; p.scheduledAt = args[1].replace('T', ' '); return resolve(d); }
+      if (name === 'testSendPost') return resolve('デモのため送信していません');
+      reject(new Error('デモ表示では「' + name + '」は使えません'));
+    }, 200));
+  },
+};
+
+// ───── 起動 ─────
+(async function start() {
+  if (!IS_GAS) { Demo.init(); document.getElementById('demo').hidden = false; }
+  DATA = await run('読み込み中…', 'getAllData');
+  document.getElementById('user').textContent = DATA.user || '';
+  render();
+})();
+</script>
+</body>
+</html>
