@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>みらい歯科・矯正歯科 経営ダッシュボード（2027年4月期）</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --border:#e3e5e8; --text-primary:#191919; --text-secondary:#666666; --grid:#ececec;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600; --series-5:#ee7fac; --series-6:#008a17; --series-7:#6a4ce2;
+  --muted:#b9bec6; --good:#0a7d32; --bad:#c62828; --warn:#a15c00; --accent-bg:#eef5fd;
+}
+@media (prefers-color-scheme: dark){
+  :root{ color-scheme: dark;
+    --bg:#111214; --surface-1:#191919; --border:#2e3034; --text-primary:#efefef; --text-secondary:#9c9c9c; --grid:#2a2a2a;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05; --series-5:#e24d8b; --series-6:#0aac23; --series-7:#9887ef;
+    --muted:#55595f; --good:#4cc46e; --bad:#ef6b6b; --warn:#e0a03a; --accent-bg:#17263a; }
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;background:var(--bg);color:var(--text-primary);font-size:14px;line-height:1.6}
+header{padding:16px 24px 0;background:var(--surface-1);border-bottom:1px solid var(--border)}
+header h1{font-size:18px;margin:0}
+header .sub{color:var(--text-secondary);font-size:12px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+nav button{border:0;background:none;padding:8px 12px;font:inherit;color:var(--text-secondary);cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--text-primary);border-bottom-color:var(--series-1);font-weight:600}
+main{padding:20px 24px;max-width:1280px;margin:0 auto}
+section.tab{display:none} section.tab.on{display:block}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.g2{grid-template-columns:repeat(auto-fill,minmax(480px,1fr))}
+@media (max-width:560px){.g2{grid-template-columns:1fr}}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 2px}
+.card h3{font-size:14px;margin:12px 0 4px}
+.note{color:var(--text-secondary);font-size:12px}
+.kpi .label{color:var(--text-secondary);font-size:12px}
+.kpi .val{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .delta{font-size:12px}
+.up{color:var(--good)} .down{color:var(--bad)}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;border:1px solid var(--border);color:var(--text-secondary);margin-left:4px;vertical-align:middle}
+.tag.a{border-color:var(--series-1);color:var(--series-1)}
+.tag.h{border-color:var(--warn);color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--text-secondary);font-weight:500}
+.tblwrap{overflow-x:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin:6px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+svg text{fill:var(--text-secondary);font-size:11px}
+svg .lbl{fill:var(--text-primary)}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:6px 9px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;z-index:9;white-space:pre}
+.sim label{display:block;font-size:12px;color:var(--text-secondary);margin-top:8px}
+.sim input[type=range]{width:100%}
+.sim input[type=number]{width:100%;padding:5px 7px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font:inherit}
+.row{display:flex;gap:10px;align-items:center}
+.out{font-variant-numeric:tabular-nums}
+.out div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--border);padding:3px 0}
+.out b{font-size:15px}
+.pill{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit}
+.pill.on{background:var(--series-1);border-color:var(--series-1);color:#fff}
+.empty{border:1px dashed var(--border);border-radius:8px;padding:18px;text-align:center;color:var(--text-secondary)}
+ol li,ul li{margin:4px 0}
+.issue{border-left:3px solid var(--warn);padding:6px 12px;margin:10px 0;background:var(--surface-1);border-radius:0 8px 8px 0}
+.issue.high{border-left-color:var(--bad)}
+.issue h3{margin:0;font-size:14px}
+.banner{background:var(--accent-bg);border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:14px}
+button.act{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>みらい歯科・矯正歯科 経営ダッシュボード <span class="note">医療法人彩和会／2027年4月期（2026年5月〜2027年4月）</span></h1>
+  <div class="sub" id="dataStatus">データ読込中…</div>
+  <nav id="nav">
+    <button data-t="summary" class="on">概要</button>
+    <button data-t="monthly">月次推移</button>
+    <button data-t="cost">費用・利益・資産</button>
+    <button data-t="sim">シミュレーター</button>
+    <button data-t="treat">自費5分野</button>
+    <button data-t="issues">経営課題・確認事項</button>
+    <button data-t="data">データ更新</button>
+  </nav>
+</header>
+<main>
+<div class="banner">表示ルール：<span class="tag a">実績</span>原資料の数値／<span class="tag h">仮定</span>シミュレーション用の仮定（目標ではない）。空欄・「未取得」はゼロではありません。月次は千円単位の帳票値、累計は円単位の試算表を優先します。</div>
+
+<!-- 概要 -->
+<section class="tab on" id="t-summary">
+  <div class="grid g4" id="kpis"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h2>前年同期比（診療実績推移表）</h2><div class="note">対象：実績月の合計。前年は同じ月の前年値。帳票の人数・件数の定義は要確認</div><div id="c-yoy"></div></div>
+    <div class="card"><h2>月別 診療収入（保険・自費）</h2><div class="note">単位：千円。保険＝診療収入−自費（診療実績表の系列）</div><div id="c-rev-mini"></div></div>
+  </div>
+</section>
+
+<!-- 月次推移 -->
+<section class="tab" id="t-monthly">
+  <div class="grid g2">
+    <div class="card"><h2>診療収入：当期と前年</h2><div class="note">千円／診療実績推移表</div><div id="c-rev-yoy"></div></div>
+    <div class="card"><h2>自費収入：当期と前年</h2><div class="note">千円／診療実績推移表</div><div id="c-self-yoy"></div></div>
+    <div class="card"><h2>自費率の推移</h2><div class="note">自費÷診療収入（同じ系列で計算）</div><div id="c-selfrate"></div></div>
+    <div class="card"><h2>初診数：当期と前年</h2><div class="note">人</div><div id="c-new"></div></div>
+    <div class="card"><h2>1日あたり診療人数</h2><div class="note">人数÷診療日数</div><div id="c-perday"></div></div>
+    <div class="card"><h2>1日あたり保険点数</h2><div class="note">点</div><div id="c-ptsday"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>月次一覧</h2><div class="tblwrap" id="tbl-monthly"></div></div>
+</section>
+
+<!-- 費用・利益 -->
+<section class="tab" id="t-cost">
+  <div class="grid g2">
+    <div class="card"><h2>医業利益と役員報酬控除前利益（月次）</h2><div class="note">千円。控除前利益は役員の診療労働原価を引いていない参考指標</div><div id="c-profit"></div></div>
+    <div class="card"><h2>医業費用の月次構成</h2><div class="note">千円。「その他」＝医業費用−表示した項目</div><div id="c-costmix"></div></div>
+    <div class="card"><h2>医業費用の内訳（5か月累計・円単位）</h2><div class="note">対医業収益比。設備関係費は減価償却を含む（内訳合計＝医業費用で一致を確認済み）</div><div id="c-costbar"></div></div>
+    <div class="card"><h2>財政状態（期末時点）</h2><div id="bs"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>費用比率（月次）</h2><div class="tblwrap" id="tbl-cost"></div></div>
+</section>
+
+<!-- シミュレーター -->
+<section class="tab" id="t-sim">
+  <div class="grid g2">
+    <div class="card sim"><h2>損益分岐点シミュレーター <span class="tag h">仮定</span></h2>
+      <div class="note">簡易モデル：材料費・外注技工のみを変動費と仮定。利益＝売上×(1−変動費率)−固定費。決済手数料の変動性、税、借入元本返済は未反映（資金繰りの分岐点ではない）</div>
+      <label>月の医業収益：<b id="v-rev"></b></label><input type="range" id="s-rev" min="14000000" max="30000000" step="100000">
+      <label>役員報酬（月）：<b id="v-off"></b></label><input type="range" id="s-off" min="0" max="10000000" step="100000">
+      <label>変動費率（%）</label><input type="number" id="s-vr" step="0.01">
+      <label>役員報酬以外の固定費（円／月）</label><input type="number" id="s-fx" step="1000">
+      <div class="row" style="margin-top:8px"><button class="act" id="s-reset">実績値に戻す</button></div>
+      <div class="out" id="bep-out" style="margin-top:10px"></div>
+      <div id="c-bep"></div>
+    </div>
+    <div class="card sim"><h2>年間売上・利益予測 <span class="tag h">仮定</span></h2>
+      <div class="note">年間予測＝実績累計＋残り月の平均月商×残り月数。目標は未確定のため予測値は目標ではありません</div>
+      <label>残り月の平均月商：<b id="v-fc"></b></label><input type="range" id="s-fc" min="14000000" max="30000000" step="100000">
+      <div class="out" id="fc-out" style="margin-top:10px"></div>
+      <h3>シナリオ比較</h3><div class="tblwrap" id="fc-tbl"></div>
+    </div>
+    <div class="card sim"><h2>月商の分解シミュレーター <span class="tag h">仮定</span></h2>
+      <div class="note">月商（診療収入）＝診療日数×1日あたり人数×1人あたり収入。初期値は実績月の平均</div>
+      <label>診療日数（日／月）</label><input type="number" id="d-days" step="1">
+      <label>1日あたり人数（人）</label><input type="number" id="d-ppd" step="0.1">
+      <label>1人あたり収入（円）</label><input type="number" id="d-unit" step="100">
+      <label>自費率（%）</label><input type="number" id="d-sr" step="0.1">
+      <div class="out" id="drv-out" style="margin-top:10px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 自費5分野 -->
+<section class="tab" id="t-treat">
+  <div class="row" id="cat-pills" style="flex-wrap:wrap;margin-bottom:12px"></div>
+  <div class="grid g2">
+    <div class="card"><h2 id="cat-title"></h2><div class="note" id="cat-desc"></div>
+      <h3>実績（分野別CSV）</h3><div id="cat-actual"></div>
+      <h3>必要データ（WiseStaff・アポツール・契約管理表・会計）</h3><ul id="cat-need" class="note"></ul>
+    </div>
+    <div class="card sim"><h2>症例収益シミュレーター <span class="tag h">仮定</span></h2>
+      <div class="note">価格表・原価・診療時間が未取得のため、初期値は空欄です。入力値はこの端末のブラウザにだけ保存されます</div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:0 12px" id="cat-inputs"></div>
+      <div class="out" id="cat-out" style="margin-top:10px"></div>
+      <div id="c-funnel"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 課題 -->
+<section class="tab" id="t-issues">
+  <div class="grid g2">
+    <div><h2 style="font-size:16px">現時点の経営課題（読み込んだ実績から）</h2><div id="issues"></div></div>
+    <div>
+      <div class="card"><h2>確認事項（推測せず保留しているもの）</h2><ol id="questions" class="note" style="padding-left:18px"></ol></div>
+      <div class="card" style="margin-top:14px"><h2>今後の分析手順</h2><ol id="steps" style="padding-left:18px"></ol></div>
+    </div>
+  </div>
+</section>
+
+<!-- データ -->
+<section class="tab" id="t-data">
+  <div class="grid g2">
+    <div class="card"><h2>月次データ（MIRAI_monthly_data.csv 形式）</h2>
+      <div class="note">毎月、同じ列の行を1行追加したCSVを読み込みます。読み込んだデータはこの端末のブラウザに保存され、外部に送信されません。</div>
+      <p><input type="file" id="f-monthly" accept=".csv,text/csv"></p>
+      <div class="row"><button class="act" id="dl-mtpl">空のテンプレートを保存</button><button class="act" id="clr">読込データを消去</button></div>
+      <div id="m-check" class="note" style="margin-top:10px"></div>
+    </div>
+    <div class="card"><h2>分野別データ（自費5分野）</h2>
+      <div class="note">列：month, category（インプラント／成人矯正／小児矯正／自費補綴／予防）, targets, proposals, consultations, estimates, contracts, on_hold, declined, starts, completions, units, revenue_yen, material_yen, lab_yen, direct_labor_yen, chair_minutes</div>
+      <p><input type="file" id="f-treat" accept=".csv,text/csv"></p>
+      <div class="row"><button class="act" id="dl-ttpl">空のテンプレートを保存</button></div>
+    </div>
+    <div class="card"><h2>累計明細（円単位の試算表・BS）</h2>
+      <div class="note">period_detail.json（医業費用内訳、現預金、借入等）。円単位の累計はこちらを優先します。</div>
+      <p><input type="file" id="f-detail" accept=".json,application/json"></p>
+    </div>
+    <div class="card"><h2>照合チェック</h2><div class="note">月次（千円）の合計と円単位累計の差。千円表示の端数で数千円の差は正常範囲</div><div id="recon"></div></div>
+  </div>
+</section>
+</main>
+<div class="tip" id="tip"></div>
+
+<script id="seed-monthly" type="text/csv"></script>
+<script id="seed-detail" type="application/json"></script>
+<script id="seed-treat" type="text/csv"></script>
+
+<script>
+"use strict";
+// ---------- 定義 ----------
+const FY = ["2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12","2027-01","2027-02","2027-03","2027-04"];
+const MCOLS = ["month","insurance_points","prior_insurance_points","selfpay_clinical_kJPY","prior_selfpay_kJPY","clinical_revenue_kJPY","prior_clinical_revenue_kJPY","claims","prior_claims","visits_reported","prior_visits_reported","days","prior_days","initial_visits","prior_initial_visits","accounting_revenue_kJPY","accounting_selfpay_kJPY","materials_kJPY","lab_kJPY","payroll_total_kJPY","officer_pay_kJPY","depreciation_kJPY","medical_expenses_kJPY","medical_profit_kJPY","ordinary_profit_kJPY"];
+const TCOLS = ["month","category","targets","proposals","consultations","estimates","contracts","on_hold","declined","starts","completions","units","revenue_yen","material_yen","lab_yen","direct_labor_yen","chair_minutes","note"];
+const LS = {m:"mirai.monthly.csv", t:"mirai.treat.csv", d:"mirai.detail.json", sim:"mirai.catsim."};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {s1:"var(--series-1)", s2:"var(--series-2)", s3:"var(--series-3)", s4:"var(--series-4)", s5:"var(--series-5)", s6:"var(--series-6)", s7:"var(--series-7)", mu:"var(--muted)"};
+const mLabel = m => (+m.slice(5)) + "月";
+
+// ---------- CSV ----------
+function parseCSV(text){
+  text = text.replace(/^﻿/,"");
+  const rows=[]; let row=[], f="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c=='"'){ if(text[i+1]=='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c=='"') q=true;
+    else if(c==','){row.push(f);f="";}
+    else if(c=='\n'||c=='\r'){ if(c=='\r'&&text[i+1]=='\n') i++; row.push(f); rows.push(row); row=[]; f=""; }
+    else f+=c;
+  }
+  if(f!==""||row.length){row.push(f);rows.push(row);}
+  const nonEmpty = rows.filter(r=>r.some(x=>x.trim()!==""));
+  if(!nonEmpty.length) return {header:[],rows:[]};
+  const header = nonEmpty[0].map(h=>h.trim());
+  return {header, rows: nonEmpty.slice(1).map(r=>Object.fromEntries(header.map((h,i)=>[h,(r[i]??"").trim()])))};
+}
+function num(v){
+  if(v==null) return null; v=String(v).trim(); if(v===""||v==="-") return null;
+  let neg=false; if(/^[▲△]/.test(v)){neg=true;v=v.slice(1);}
+  v=v.replace(/[,円%\s]/g,""); const n=Number(v); if(!isFinite(n)) return null; return neg?-n:n;
+}
+function normMonth(s){ const m=String(s).match(/(\d{4})\D?(\d{1,2})/); return m? m[1]+"-"+m[2].padStart(2,"0") : null; }
+
+// ---------- 状態 ----------
+let M = {}, DET = null, TR = [], SRC = {};
+function loadAll(){
+  const seedM = document.getElementById("seed-monthly").textContent.trim();
+  const seedD = document.getElementById("seed-detail").textContent.trim();
+  const seedT = document.getElementById("seed-treat").textContent.trim();
+  const mtxt = localStorage.getItem(LS.m) || seedM;
+  const dtxt = localStorage.getItem(LS.d) || seedD;
+  const ttxt = localStorage.getItem(LS.t) || seedT;
+  SRC = {m: localStorage.getItem(LS.m)?"端末に読込んだCSV":(seedM?"同梱データ":"なし"), d: localStorage.getItem(LS.d)?"端末に読込んだJSON":(seedD?"同梱データ":"なし"), t: localStorage.getItem(LS.t)?"端末に読込んだCSV":(seedT?"同梱データ":"なし")};
+  M = {}; if(mtxt){ const p=parseCSV(mtxt); p.rows.forEach(r=>{ const k=normMonth(r.month); if(!k) return; const o={month:k}; MCOLS.slice(1).forEach(c=>o[c]=num(r[c])); M[k]=o; }); M.__header=p.header; }
+  try{ DET = dtxt? JSON.parse(dtxt): null; }catch(e){ DET=null; }
+  TR = []; if(ttxt){ parseCSV(ttxt).rows.forEach(r=>{ const k=normMonth(r.month); if(!k) return; const o={month:k,category:r.category,note:r.note||""}; TCOLS.slice(2,-1).forEach(c=>o[c]=num(r[c])); TR.push(o); }); }
+}
+const isActual = k => M[k] && M[k].accounting_revenue_kJPY!=null;
+const actualMonths = () => FY.filter(isActual);
+const clinMonths = () => FY.filter(k=>M[k] && M[k].clinical_revenue_kJPY!=null);
+const sum = (ks,c) => ks.reduce((a,k)=>a+(M[k][c]??0),0);
+const allHave = (ks,c) => ks.length && ks.every(k=>M[k][c]!=null);
+function v(k,c){ return M[k]?M[k][c]:null; }
+
+// ---------- 表示形式 ----------
+const fmt = (n,d=0) => n==null||typeof n!=="number"||!isFinite(n) ? "—" : n.toLocaleString("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d});
+const man = y => y==null? "—" : fmt(y/10000,1)+"万円";
+const pct = (r,d=1) => r==null||!isFinite(r)? "—" : fmt(r*100,d)+"%";
+const sgn = (r,d=1) => r==null||!isFinite(r)? "—" : (r>=0?"+":"")+fmt(r*100,d)+"%";
+const ratio=(a,b)=> a==null||b==null||b===0? null : a/b;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- ツールチップ ----------
+const tip=document.getElementById("tip");
+document.addEventListener("mousemove",e=>{ const t=e.target.closest&&e.target.closest("[data-tip]"); if(!t){tip.style.display="none";return;} tip.textContent=t.getAttribute("data-tip"); tip.style.display="block"; const w=tip.offsetWidth; tip.style.left=Math.min(e.clientX+14, innerWidth-w-8)+"px"; tip.style.top=(e.clientY+14)+"px"; });
+
+// ---------- グラフ ----------
+function niceMax(x){ if(x<=0) return 1; const p=Math.pow(10,Math.floor(Math.log10(x))); const n=x/p; return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p; }
+function legend(series){ return series.length<2? "" : `<div class="legend">${series.map(s=>`<span><i style="background:${s.color}${s.dash?';opacity:.55':''}"></i>${esc(s.name)}</span>`).join("")}</div>`; }
+function empty(msg){ return `<div class="empty">${esc(msg)}</div>`; }
+// 棒グラフ（グループ or 積み上げ）。値nullは「未取得」として描かない
+function barChart({cats, series, stacked=false, unit="", fmtV=fmt, h=220, missingLabel=true}){
+  const W=560, H=h, L=54, R=8, T=10, B=26, pw=W-L-R, ph=H-T-B;
+  let mx=0, mn=0;
+  cats.forEach((c,i)=>{ if(stacked){ let p=0,n=0; series.forEach(s=>{const x=s.values[i]; if(x==null) return; if(x>=0)p+=x; else n+=x;}); mx=Math.max(mx,p); mn=Math.min(mn,n);} else series.forEach(s=>{const x=s.values[i]; if(x!=null){mx=Math.max(mx,x);mn=Math.min(mn,x);}}); });
+  const step=niceMax((mx-mn)/4||1); mx=Math.ceil(mx/step)*step||step; mn=Math.floor(mn/step)*step;
+  const y = x => T + ph*(mx-x)/(mx-mn);
+  let g="";
+  for(let val=mn; val<=mx+step/2; val+=step){ g+=`<line x1="${L}" x2="${W-R}" y1="${y(val)}" y2="${y(val)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(val)+4}" text-anchor="end">${fmt(val)}</text>`; }
+  g+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)"/>`;
+  const bw = pw/cats.length; const inner = bw*0.72; const gap=2;
+  cats.forEach((c,i)=>{
+    const x0 = L + i*bw + (bw-inner)/2;
+    const allNull = series.every(s=>s.values[i]==null);
+    g+=`<text x="${L+i*bw+bw/2}" y="${H-8}" text-anchor="middle">${esc(c)}</text>`;
+    if(allNull){ if(missingLabel) g+=`<text x="${L+i*bw+bw/2}" y="${y(0)-6}" text-anchor="middle" style="font-size:10px">未取得</text>`; return; }
+    if(stacked){ let p=0,n=0; series.forEach(s=>{ const val=s.values[i]; if(val==null||val===0) return; let a,b; if(val>=0){a=p;b=p+val;p=b;} else {a=n;b=n+val;n=b;}
+        const yt=y(Math.max(a,b)), yb=y(Math.min(a,b)); const hh=Math.max(0,yb-yt-gap);
+        g+=`<rect x="${x0}" y="${yt+(val>=0?gap:0)}" width="${inner}" height="${hh}" rx="2" fill="${s.color}" data-tip="${esc(c+"  "+s.name+"\n"+fmtV(val)+unit)}"/>`; });
+    } else { const n=series.length; const w=(inner-(n-1)*gap)/n; series.forEach((s,j)=>{ const val=s.values[i]; if(val==null) return; const yt=y(Math.max(0,val)), yb=y(Math.min(0,val));
+        g+=`<rect x="${x0+j*(w+gap)}" y="${yt}" width="${w}" height="${Math.max(1,yb-yt)}" rx="3" fill="${s.color}" ${s.dash?'opacity=".55"':''} data-tip="${esc(c+"  "+s.name+"\n"+fmtV(val)+unit)}"/>`; }); }
+  });
+  return legend(series)+`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
+}
+function lineChart({cats, series, unit="", fmtV=fmt, h=200, yMin=null}){
+  const W=560,H=h,L=54,R=40,T=12,B=26,pw=W-L-R,ph=H-T-B;
+  const vals=series.flatMap(s=>s.values.filter(x=>x!=null)); if(!vals.length) return empty("データ未取込");
+  let mx=niceMax(Math.max(...vals)*1.05); let mn = yMin!=null? yMin : 0;
+  const y=x=>T+ph*(mx-x)/(mx-mn), xx=i=>L+pw*(i+0.5)/cats.length;
+  let g=""; for(let i=0;i<=4;i++){const val=mn+(mx-mn)*i/4; g+=`<line x1="${L}" x2="${W-R}" y1="${y(val)}" y2="${y(val)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(val)+4}" text-anchor="end">${fmtV(val)}</text>`;}
+  cats.forEach((c,i)=>g+=`<text x="${xx(i)}" y="${H-8}" text-anchor="middle">${esc(c)}</text>`);
+  series.forEach(s=>{ let d="",pen=false; s.values.forEach((val,i)=>{ if(val==null){pen=false;return;} d+=(pen?"L":"M")+xx(i)+","+y(val); pen=true; });
+    g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" ${s.dash?'stroke-dasharray="5 4"':''}/>`;
+    s.values.forEach((val,i)=>{ if(val==null) return; g+=`<circle cx="${xx(i)}" cy="${y(val)}" r="4" fill="${s.color}" stroke="var(--surface-1)" stroke-width="2"/><circle cx="${xx(i)}" cy="${y(val)}" r="12" fill="transparent" data-tip="${esc(cats[i]+"  "+s.name+"\n"+fmtV(val)+unit)}"/>`; });
+    const li=s.values.map((x,i)=>x==null?-1:i).filter(i=>i>=0).pop(); if(li!=null&&li>=0) g+=`<text class="lbl" x="${xx(li)+8}" y="${y(s.values[li])+4}">${fmtV(s.values[li])}${unit}</text>`;
+  });
+  return legend(series)+`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
+}
+// 横棒（増減率など）
+function hbar(items,{fmtV=v=>sgn(v), diverging=true, color=C.s1}={}){
+  const W=560,rowH=26,L=150,R=70,H=items.length*rowH+10,pw=W-L-R;
+  const mx=Math.max(...items.map(i=>Math.abs(i.v??0)),1e-9);
+  const hasNeg=diverging&&items.some(i=>(i.v??0)<0); const zero= hasNeg? L+pw/2 : L; const sc = hasNeg? (pw/2)/mx : pw/mx;
+  let g=`<line x1="${zero}" x2="${zero}" y1="0" y2="${H}" stroke="var(--muted)"/>`;
+  items.forEach((it,i)=>{ const yy=5+i*rowH; g+=`<text x="${L-8}" y="${yy+16}" text-anchor="end" class="lbl">${esc(it.label)}</text>`;
+    if(it.v==null){ g+=`<text x="${zero+6}" y="${yy+16}">未取得</text>`; return; }
+    const w=Math.abs(it.v)*sc; const x= it.v>=0? zero : zero-w; const col= it.color || (diverging? (it.v>=0?C.s1:C.s2):color);
+    g+=`<rect x="${x}" y="${yy+4}" width="${Math.max(1,w)}" height="${rowH-10}" rx="3" fill="${col}" data-tip="${esc(it.label+"\n"+(it.tip||fmtV(it.v)))}"/>`;
+    g+=`<text class="lbl" x="${it.v>=0? x+w+6 : x-6}" y="${yy+16}" text-anchor="${it.v>=0?'start':'end'}">${fmtV(it.v)}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
+}
+
+// ---------- 概要 ----------
+function renderSummary(){
+  const ak=actualMonths(), ck=clinMonths();
+  const el=document.getElementById("kpis");
+  if(!ak.length){ el.innerHTML=`<div class="card">${empty("月次データが未取込です。「データ更新」タブでCSVを読み込んでください。")}</div>`; document.getElementById("c-yoy").innerHTML=""; document.getElementById("c-rev-mini").innerHTML=""; return; }
+  const useDet = DET && ak.length===5 && ak[0]==="2026-05" && ak[4]==="2026-09"; // 円単位明細はこの5か月の累計
+  const rev = useDet? DET.acct_revenue_yen : sum(ak,"accounting_revenue_kJPY")*1000;
+  const self= useDet? DET.acct_selfpay_yen : sum(ak,"accounting_selfpay_kJPY")*1000;
+  const mp  = useDet? DET.medical_profit_yen : sum(ak,"medical_profit_kJPY")*1000;
+  const op  = useDet? DET.ordinary_profit_yen : sum(ak,"ordinary_profit_kJPY")*1000;
+  const off = useDet? DET.officer_pay_yen : sum(ak,"officer_pay_kJPY")*1000;
+  const cr=sum(ck,"clinical_revenue_kJPY"), pcr=sum(ck,"prior_clinical_revenue_kJPY");
+  const nv=sum(ck,"initial_visits"), pnv=sum(ck,"prior_initial_visits");
+  const days=sum(ck,"days"), vis=sum(ck,"visits_reported");
+  const per = `${mLabel(ak[0])}〜${mLabel(ak[ak.length-1])}・${ak.length}か月`;
+  const tiles=[
+    ["会計医業収益",man(rev),`月平均 ${man(rev/ak.length)}`, null, useDet?"円単位試算表":"千円月次の合計"],
+    ["自費率（会計）",pct(self/rev),`自費 ${man(self)}`, null],
+    ["医業利益",man(mp),`利益率 ${pct(mp/rev)}`, mp<0?-1:null],
+    ["役員報酬控除前 医業利益",man(mp+off),`利益率 ${pct((mp+off)/rev)}／参考指標`, null],
+    ["経常利益",man(op),`利益率 ${pct(op/rev)}`, null],
+    ["診療収入 前年比",sgn(cr/pcr-1),`${fmt(cr)}千円（前年 ${fmt(pcr)}千円）`, cr>=pcr?1:-1],
+    ["初診数 前年比",sgn(nv/pnv-1),`${fmt(nv)}人（前年 ${fmt(pnv)}人）`, nv>=pnv?1:-1],
+    ["1日あたり人数",fmt(vis/days,1)+"人",`前年 ${fmt(sum(ck,"prior_visits_reported")/sum(ck,"prior_days"),1)}人`, null],
+  ];
+  if(DET&&DET.bs_2026_09) tiles.push(["現預金（9月末）",man(DET.bs_2026_09.cash_yen),`医業未収入金 ${man(DET.bs_2026_09.receivable_yen)}`,null]);
+  el.innerHTML = tiles.map(t=>`<div class="card kpi"><div class="label">${t[0]} <span class="tag a">実績</span></div><div class="val">${t[1]}</div><div class="delta ${t[3]===1?'up':t[3]===-1?'down':''}">${t[3]===1?'▲ ':t[3]===-1?'▼ ':''}${t[2]}</div><div class="note">${per}${t[4]?'／'+t[4]:''}</div></div>`).join("");
+  const yoy=[["診療収入","clinical_revenue_kJPY","prior_clinical_revenue_kJPY"],["保険点数","insurance_points","prior_insurance_points"],["自費収入","selfpay_clinical_kJPY","prior_selfpay_kJPY"],["診療人数","visits_reported","prior_visits_reported"],["件数","claims","prior_claims"],["初診数","initial_visits","prior_initial_visits"],["診療日数","days","prior_days"]];
+  document.getElementById("c-yoy").innerHTML = hbar(yoy.map(([l,a,b])=>({label:l, v: sum(ck,a)/sum(ck,b)-1, tip:`当期 ${fmt(sum(ck,a))}／前年 ${fmt(sum(ck,b))}\n${sgn(sum(ck,a)/sum(ck,b)-1)}`})));
+  document.getElementById("c-rev-mini").innerHTML = barChart({cats:FY.map(mLabel), stacked:true, unit:"千円", series:[
+    {name:"保険（診療収入−自費）",color:C.s1,values:FY.map(k=>v(k,"clinical_revenue_kJPY")==null?null:v(k,"clinical_revenue_kJPY")-v(k,"selfpay_clinical_kJPY"))},
+    {name:"自費",color:C.s2,values:FY.map(k=>v(k,"selfpay_clinical_kJPY"))}]});
+}
+
+// ---------- 月次 ----------
+function renderMonthly(){
+  const cats=FY.map(mLabel);
+  const s=(c)=>FY.map(k=>v(k,c));
+  const r=(a,b)=>FY.map(k=>ratio(v(k,a),v(k,b)));
+  document.getElementById("c-rev-yoy").innerHTML=barChart({cats,unit:"千円",series:[{name:"当期",color:C.s1,values:s("clinical_revenue_kJPY")},{name:"前年",color:C.mu,values:s("prior_clinical_revenue_kJPY")}]});
+  document.getElementById("c-self-yoy").innerHTML=barChart({cats,unit:"千円",series:[{name:"当期",color:C.s2,values:s("selfpay_clinical_kJPY")},{name:"前年",color:C.mu,values:s("prior_selfpay_kJPY")}]});
+  document.getElementById("c-selfrate").innerHTML=lineChart({cats,fmtV:x=>fmt(x*100,1),unit:"%",series:[{name:"当期 自費率",color:C.s2,values:r("selfpay_clinical_kJPY","clinical_revenue_kJPY")},{name:"前年 自費率",color:C.mu,dash:true,values:r("prior_selfpay_kJPY","prior_clinical_revenue_kJPY")}]});
+  document.getElementById("c-new").innerHTML=barChart({cats,unit:"人",series:[{name:"当期",color:C.s3,values:s("initial_visits")},{name:"前年",color:C.mu,values:s("prior_initial_visits")}]});
+  document.getElementById("c-perday").innerHTML=lineChart({cats,fmtV:x=>fmt(x,1),unit:"人",series:[{name:"当期",color:C.s1,values:r("visits_reported","days")},{name:"前年",color:C.mu,dash:true,values:r("prior_visits_reported","prior_days")}]});
+  document.getElementById("c-ptsday").innerHTML=lineChart({cats,unit:"点",series:[{name:"当期",color:C.s1,values:r("insurance_points","days")},{name:"前年",color:C.mu,dash:true,values:r("prior_insurance_points","prior_days")}]});
+  const rows=[
+    ["診療収入（千円）","clinical_revenue_kJPY","prior_clinical_revenue_kJPY"],["保険点数","insurance_points","prior_insurance_points"],["自費（千円）","selfpay_clinical_kJPY","prior_selfpay_kJPY"],
+    ["診療人数","visits_reported","prior_visits_reported"],["件数","claims","prior_claims"],["初診","initial_visits","prior_initial_visits"],["診療日数","days","prior_days"]];
+  const ck=clinMonths();
+  let h=`<table><thead><tr><th>項目</th>${FY.map(k=>`<th>${mLabel(k)}</th>`).join("")}<th>実績計</th><th>前年同期</th><th>前年比</th></tr></thead><tbody>`;
+  rows.forEach(([l,a,b])=>{ h+=`<tr><td>${l}</td>${FY.map(k=>`<td>${v(k,a)==null?'<span class="note">未取得</span>':fmt(v(k,a))}</td>`).join("")}<td>${fmt(sum(ck,a))}</td><td>${fmt(sum(ck,b))}</td><td>${sgn(ratio(sum(ck,a),sum(ck,b))-1)}</td></tr>`;
+    h+=`<tr class="note"><td>　前年比</td>${FY.map(k=>`<td>${v(k,a)==null?'':sgn(ratio(v(k,a),v(k,b))-1)}</td>`).join("")}<td></td><td></td><td></td></tr>`; });
+  h+=`<tr><td>自費率</td>${FY.map(k=>`<td>${pct(ratio(v(k,"selfpay_clinical_kJPY"),v(k,"clinical_revenue_kJPY")))}</td>`).join("")}<td>${pct(ratio(sum(ck,"selfpay_clinical_kJPY"),sum(ck,"clinical_revenue_kJPY")))}</td><td>${pct(ratio(sum(ck,"prior_selfpay_kJPY"),sum(ck,"prior_clinical_revenue_kJPY")))}</td><td></td></tr>`;
+  h+=`<tr><td>1人あたり収入（円）</td>${FY.map(k=>{const r0=ratio(v(k,"clinical_revenue_kJPY"),v(k,"visits_reported"));return `<td>${r0==null?"—":fmt(r0*1000)}</td>`;}).join("")}<td>${fmt(ratio(sum(ck,"clinical_revenue_kJPY"),sum(ck,"visits_reported"))*1000)}</td><td>${fmt(ratio(sum(ck,"prior_clinical_revenue_kJPY"),sum(ck,"prior_visits_reported"))*1000)}</td><td></td></tr>`;
+  h+=`<tr><td>1日あたり初診</td>${FY.map(k=>`<td>${fmt(ratio(v(k,"initial_visits"),v(k,"days")),1)}</td>`).join("")}<td>${fmt(ratio(sum(ck,"initial_visits"),sum(ck,"days")),1)}</td><td>${fmt(ratio(sum(ck,"prior_initial_visits"),sum(ck,"prior_days")),1)}</td><td></td></tr>`;
+  document.getElementById("tbl-monthly").innerHTML=h+"</tbody></table>";
+}
+
+// ---------- 費用 ----------
+function renderCost(){
+  const cats=FY.map(mLabel); const s=c=>FY.map(k=>v(k,c));
+  document.getElementById("c-profit").innerHTML=barChart({cats,unit:"千円",series:[{name:"医業利益",color:C.s1,values:s("medical_profit_kJPY")},{name:"役員報酬控除前 医業利益",color:C.s3,values:FY.map(k=>v(k,"medical_profit_kJPY")==null?null:v(k,"medical_profit_kJPY")+(v(k,"officer_pay_kJPY")??0))}]});
+  const other=FY.map(k=>{ if(v(k,"medical_expenses_kJPY")==null) return null; return v(k,"medical_expenses_kJPY")-["materials_kJPY","lab_kJPY","payroll_total_kJPY","depreciation_kJPY"].reduce((a,c)=>a+(v(k,c)??0),0); });
+  document.getElementById("c-costmix").innerHTML=barChart({cats,stacked:true,unit:"千円",h:240,series:[
+    {name:"給与（役員報酬除く）",color:C.s1,values:FY.map(k=>v(k,"payroll_total_kJPY")==null?null:v(k,"payroll_total_kJPY")-(v(k,"officer_pay_kJPY")??0))},
+    {name:"役員報酬",color:C.s7,values:s("officer_pay_kJPY")},{name:"外注技工",color:C.s2,values:s("lab_kJPY")},{name:"診療材料",color:C.s4,values:s("materials_kJPY")},
+    {name:"減価償却",color:C.s3,values:s("depreciation_kJPY")},{name:"その他",color:C.mu,values:other}]});
+  const cb=document.getElementById("c-costbar"), bs=document.getElementById("bs");
+  if(DET&&DET.expenses){ const rev=DET.acct_revenue_yen; const items=Object.entries(DET.expenses).sort((a,b)=>b[1]-a[1]).map(([k,y])=>({label:k,v:y/rev,tip:`${fmt(y)}円（対収益 ${pct(y/rev)}）`}));
+    cb.innerHTML=hbar(items,{diverging:false,fmtV:x=>pct(x)})+`<div class="note">医業費用合計 ${fmt(DET.medical_expenses_yen)}円。${Object.entries(DET.other_detail||{}).map(([k,y])=>`${k}：${fmt(y)}円`).join("／")}</div>`;
+  } else cb.innerHTML=empty("累計明細（period_detail.json）が未取込");
+  if(DET&&DET.bs_2026_09){ const b=DET.bs_2026_09; const otherA=b.total_assets_yen-b.cash_yen-b.receivable_yen; const otherL=b.total_assets_yen-b.net_assets_yen-b.long_term_debt_yen-b.short_term_debt_book_yen;
+    bs.innerHTML=`<div class="note">2026年9月末・円。短期借入の帳簿残高がマイナスのため、借入の純額は実際の借入残高ではありません（税理士に確認）</div><div class="tblwrap"><table><tbody>
+    <tr><td>現預金</td><td>${fmt(b.cash_yen)}</td><td>${pct(b.cash_yen/b.total_assets_yen)}</td></tr>
+    <tr><td>医業未収入金</td><td>${fmt(b.receivable_yen)}</td><td>${pct(b.receivable_yen/b.total_assets_yen)}</td></tr>
+    <tr><td>その他資産（差額）</td><td>${fmt(otherA)}</td><td>${pct(otherA/b.total_assets_yen)}</td></tr>
+    <tr><th>総資産</th><th>${fmt(b.total_assets_yen)}</th><th></th></tr>
+    <tr><td>長期借入金</td><td>${fmt(b.long_term_debt_yen)}</td><td>${pct(b.long_term_debt_yen/b.total_assets_yen)}</td></tr>
+    <tr><td>短期借入金（帳簿残高）</td><td>${fmt(b.short_term_debt_book_yen)}</td><td>要確認</td></tr>
+    <tr><td>その他負債（差額）</td><td>${fmt(otherL)}</td><td>${pct(otherL/b.total_assets_yen)}</td></tr>
+    <tr><td>純資産</td><td>${fmt(b.net_assets_yen)}</td><td>自己資本比率 ${pct(b.net_assets_yen/b.total_assets_yen)}</td></tr>
+    </tbody></table></div><div class="note" style="margin-top:6px">現預金÷月の固定費（役員報酬込み）：<span id="cashMonths"></span></div>`;
+  } else bs.innerHTML=empty("BSデータ未取込");
+  const ak=actualMonths();
+  const rr=[["材料費率（材料＋技工）",k=>ratio(v(k,"materials_kJPY")+v(k,"lab_kJPY"),v(k,"accounting_revenue_kJPY"))],["技工÷自費収入",k=>ratio(v(k,"lab_kJPY"),v(k,"accounting_selfpay_kJPY"))],["給与費率（役員除く）",k=>ratio(v(k,"payroll_total_kJPY")-v(k,"officer_pay_kJPY"),v(k,"accounting_revenue_kJPY"))],["給与費率（役員含む）",k=>ratio(v(k,"payroll_total_kJPY"),v(k,"accounting_revenue_kJPY"))],["医業利益率",k=>ratio(v(k,"medical_profit_kJPY"),v(k,"accounting_revenue_kJPY"))],["役員報酬控除前利益率",k=>ratio(v(k,"medical_profit_kJPY")+v(k,"officer_pay_kJPY"),v(k,"accounting_revenue_kJPY"))],["役員報酬以外の固定費（千円）",k=>v(k,"medical_expenses_kJPY")-v(k,"officer_pay_kJPY")-v(k,"materials_kJPY")-v(k,"lab_kJPY"),"n"]];
+  let h=`<table><thead><tr><th>指標</th>${ak.map(k=>`<th>${mLabel(k)}</th>`).join("")}</tr></thead><tbody>`;
+  rr.forEach(([l,f,t])=>h+=`<tr><td>${l}</td>${ak.map(k=>`<td>${t==="n"?fmt(f(k)):pct(f(k))}</td>`).join("")}</tr>`);
+  document.getElementById("tbl-cost").innerHTML= ak.length? h+"</tbody></table><div class='note'>技工費は請求月ベースのため症例発生月とずれる（7月の技工費増はその可能性。要確認）</div>" : empty("月次データ未取込");
+}
+
+// ---------- シミュレーター ----------
+let BASE={};
+function computeBase(){
+  const ak=actualMonths(); if(!ak.length){BASE=null;return;}
+  const useDet = DET && ak.length===5 && ak[0]==="2026-05" && ak[4]==="2026-09";
+  const rev = useDet? DET.acct_revenue_yen : sum(ak,"accounting_revenue_kJPY")*1000;
+  const varc= useDet? DET.expenses["診療材料"]+DET.expenses["外注技工"] : (sum(ak,"materials_kJPY")+sum(ak,"lab_kJPY"))*1000;
+  const exp = useDet? DET.medical_expenses_yen : sum(ak,"medical_expenses_kJPY")*1000;
+  const off = useDet? DET.officer_pay_yen : sum(ak,"officer_pay_kJPY")*1000;
+  const mp  = useDet? DET.medical_profit_yen : sum(ak,"medical_profit_kJPY")*1000;
+  const lastOff = (v(ak[ak.length-1],"officer_pay_kJPY")??0)*1000;
+  BASE={n:ak.length, rev, vr:varc/rev, fx:(exp-varc-off)/ak.length, off:lastOff, avg:rev/ak.length, mp, ck:clinMonths()};
+}
+function simInit(){
+  computeBase(); if(!BASE){ ["bep-out","fc-out","drv-out"].forEach(i=>document.getElementById(i).innerHTML=empty("月次データ未取込")); return; }
+  const set=(id,val)=>document.getElementById(id).value=val;
+  set("s-rev",Math.round(BASE.avg/100000)*100000); set("s-off",BASE.off); set("s-vr",(BASE.vr*100).toFixed(2)); set("s-fx",Math.round(BASE.fx));
+  set("s-fc",20000000);
+  const ck=BASE.ck; set("d-days",(sum(ck,"days")/ck.length).toFixed(1)); set("d-ppd",(sum(ck,"visits_reported")/sum(ck,"days")).toFixed(1)); set("d-unit",Math.round(sum(ck,"clinical_revenue_kJPY")*1000/sum(ck,"visits_reported"))); set("d-sr",(sum(ck,"selfpay_clinical_kJPY")/sum(ck,"clinical_revenue_kJPY")*100).toFixed(1));
+  simRun();
+}
+function simRun(){
+  if(!BASE) return;
+  const g=id=>Number(document.getElementById(id).value);
+  const rev=g("s-rev"), off=g("s-off"), vr=g("s-vr")/100, fxo=g("s-fx"); const fx=fxo+off;
+  document.getElementById("v-rev").textContent=man(rev); document.getElementById("v-off").textContent=man(off);
+  const prof=rev*(1-vr)-fx, bep=fx/(1-vr);
+  document.getElementById("bep-out").innerHTML=`<div><span>固定費（月）</span><b>${man(fx)}</b></div><div><span>損益分岐点売上（月）</span><b>${man(bep)}</b></div><div><span>医業利益（月）</span><b class="${prof<0?'down':'up'}">${man(prof)}</b></div><div><span>利益率</span><b>${pct(prof/rev)}</b></div><div><span>安全余裕率（売上−分岐点）÷売上</span><b>${pct((rev-bep)/rev)}</b></div><div><span>実績の月平均医業収益</span><span>${man(BASE.avg)}</span></div>`;
+  // 利益カーブ
+  const W=560,H=200,L=60,R=10,T=10,B=26,pw=W-L-R,ph=H-T-B; const x0=14e6,x1=30e6; const p0=x0*(1-vr)-fx, p1=x1*(1-vr)-fx; const ymax=niceMax(Math.max(Math.abs(p0),Math.abs(p1)));
+  const X=x=>L+pw*(x-x0)/(x1-x0), Y=y=>T+ph*(ymax-y)/(2*ymax);
+  let s=""; [-ymax,-ymax/2,0,ymax/2,ymax].forEach(t=>s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">${fmt(t/10000)}</text>`);
+  for(let x=x0;x<=x1;x+=4e6) s+=`<text x="${X(x)}" y="${H-8}" text-anchor="middle">${fmt(x/10000)}万</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)"/>`;
+  s+=`<line x1="${X(x0)}" y1="${Y(p0)}" x2="${X(x1)}" y2="${Y(p1)}" stroke="var(--series-1)" stroke-width="2"/>`;
+  if(bep>x0&&bep<x1) s+=`<line x1="${X(bep)}" x2="${X(bep)}" y1="${T}" y2="${H-B}" stroke="var(--muted)" stroke-dasharray="4 4"/><text class="lbl" x="${X(bep)+4}" y="${T+12}">分岐点 ${man(bep)}</text>`;
+  if(rev>=x0&&rev<=x1) s+=`<circle cx="${X(rev)}" cy="${Y(prof)}" r="5" fill="var(--series-2)" stroke="var(--surface-1)" stroke-width="2" data-tip="${esc("設定売上 "+man(rev)+"\n医業利益 "+man(prof))}"/>`;
+  document.getElementById("c-bep").innerHTML=`<div class="note">横軸：月の医業収益／縦軸：月の医業利益（万円）</div><svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`;
+  const cm=document.getElementById("cashMonths"); if(cm&&DET&&DET.bs_2026_09) cm.textContent=`${fmt(DET.bs_2026_09.cash_yen/(BASE.fx+BASE.off),1)}か月分（固定費 ${man(BASE.fx+BASE.off)}／月で計算）`;
+  // 年間予測
+  const fc=g("s-fc"); document.getElementById("v-fc").textContent=man(fc); const rem=12-BASE.n;
+  const annual=BASE.rev+fc*rem; const annProf=BASE.mp+rem*(fc*(1-vr)-fx);
+  document.getElementById("fc-out").innerHTML=`<div><span>実績累計（${BASE.n}か月）</span><b>${man(BASE.rev)}</b></div><div><span>残り${rem}か月 × ${man(fc)}</span><b>${man(fc*rem)}</b></div><div><span>年間医業収益（予測）</span><b>${man(annual)}</b></div><div><span>年間医業利益（予測：左の変動費率・固定費・役員報酬で計算）</span><b class="${annProf<0?'down':'up'}">${man(annProf)}</b></div>`;
+  const sc=[18e6,19e6,20e6,21e6,22e6,25e6];
+  document.getElementById("fc-tbl").innerHTML=`<table><thead><tr><th>残り月の平均月商</th><th>年間医業収益</th><th>年間医業利益</th></tr></thead><tbody>${sc.map(m=>{const a=BASE.rev+m*rem, p=BASE.mp+rem*(m*(1-vr)-fx); return `<tr><td>${man(m)}</td><td>${man(a)}</td><td class="${p<0?'down':''}">${man(p)}</td></tr>`;}).join("")}</tbody></table><div class="note">前年度の年間会計収益は未取得のため比較していません</div>`;
+  // 分解
+  const days=g("d-days"), ppd=g("d-ppd"), unit=g("d-unit"), sr=g("d-sr")/100; const mrev=days*ppd*unit;
+  document.getElementById("drv-out").innerHTML=`<div><span>月の診療収入</span><b>${man(mrev)}</b></div><div><span>うち保険</span><span>${man(mrev*(1-sr))}</span></div><div><span>うち自費</span><span>${man(mrev*sr)}</span></div><div><span>月の延べ人数</span><span>${fmt(days*ppd)}人</span></div><div><span>上記売上での医業利益（左の条件）</span><b class="${(mrev*(1-vr)-fx)<0?'down':'up'}">${man(mrev*(1-vr)-fx)}</b></div><div class="note" style="display:block">診療収入と会計医業収益は別系列です（期間計の差は約0.3%）</div>`;
+}
+
+// ---------- 自費5分野 ----------
+const CATS={
+  "インプラント":{desc:"相談→提案→契約→埋入→上部構造→メンテ移行。未実施契約額と合併症・再治療も追う。", unit:"本", need:["相談・提案・契約患者数、予定本数・埋入本数・上部構造数","骨造成の有無、症例単価（契約額）","インプラント体・上部構造の材料／技工原価","手術・補綴の総チェア時間（予約時間と実診療時間を区別）","未実施契約額、入金・未収、メンテ移行率、合併症・再治療"]},
+  "成人矯正":{desc:"相談→精密検査→診断・提案→契約→開始→治療中→保定。装置別に分ける。", unit:"症例", need:["相談数・精密検査数・診断提案数・契約数・開始数","装置別（ワイヤー／アライナー等）単価と装置原価","治療期間・追加アライナー、調整料の扱い","契約残・未収・前受（契約額と会計売上と入金を分ける）"]},
+  "小児矯正":{desc:"成人矯正と分けて集計。1期・2期、MFT、保護者相談の扱いを定義する。", unit:"症例", need:["相談・検査・契約・開始数（1期／2期別）","装置別単価・原価、MFT等の付随メニュー","治療期間、2期移行率、契約残・未収"]},
+  "自費補綴":{desc:"対象歯→提案歯→選択歯。インレー・クラウン・ブリッジ、材料別に選択率と歯当たり利益を見る。", unit:"歯", need:["対象歯数・提案歯数・自費選択歯数（同一コホート）","種類・材料別の装着数と単価","技工料金表と材料費、再製作件数","形成〜装着の総チェア時間"]},
+  "予防":{desc:"管理患者→月間来院→次回予約→継続。SPT・P重防・自費メンテを分ける。衛生士別は人事評価と分離。", unit:"回", need:["管理患者数、月間来院数、次回予約率、継続率・中断数","SPT／P重防／自費メンテ別の件数と単価（保険点数）","衛生士別の担当枠・診療時間（アポツール）","リコール案内数と復帰数、歯周改善・再発"]},
+};
+let CUR="インプラント";
+const SIMF=[["price","症例単価（円／"," ）"],["material","材料費（円／症例）"],["lab","技工費（円／症例）"],["labor","直接人件費（円／時間）"],["minutes","総診療時間（分／症例）"],["consult","月間相談数（件）"],["propose","提案率（%）相談→提案"],["close","成約率（%）見積→契約（提案＝見積提示とみなす）"]];
+function renderCatPills(){ document.getElementById("cat-pills").innerHTML=Object.keys(CATS).map(c=>`<button class="pill ${c===CUR?'on':''}" data-c="${c}">${c}</button>`).join(""); }
+function renderTreat(){
+  renderCatPills(); const c=CATS[CUR];
+  document.getElementById("cat-title").textContent=CUR; document.getElementById("cat-desc").textContent=c.desc;
+  document.getElementById("cat-need").innerHTML=c.need.map(x=>`<li>${esc(x)}</li>`).join("");
+  const rows=TR.filter(r=>r.category===CUR).sort((a,b)=>a.month<b.month?-1:1);
+  const has=rows.some(r=>TCOLS.slice(2,-1).some(k=>r[k]!=null));
+  if(!has){ document.getElementById("cat-actual").innerHTML=empty("分野別データ未取込（WiseStaff処置別・自費契約管理表・アポツールから作成）"); }
+  else{
+    const kk=[["相談","consultations"],["提案","proposals"],["見積","estimates"],["契約","contracts"],["保留","on_hold"],["辞退","declined"],["開始","starts"],["数量("+c.unit+")","units"],["売上(円)","revenue_yen"],["材料(円)","material_yen"],["技工(円)","lab_yen"],["直接人件費(円)","direct_labor_yen"],["診療時間(分)","chair_minutes"]];
+    let h=`<div class="tblwrap"><table><thead><tr><th>項目</th>${rows.map(r=>`<th>${mLabel(r.month)}</th>`).join("")}</tr></thead><tbody>`;
+    kk.forEach(([l,k])=>h+=`<tr><td>${l}</td>${rows.map(r=>`<td>${r[k]==null?'<span class="note">—</span>':fmt(r[k])}</td>`).join("")}</tr>`);
+    const dp=r=>r.revenue_yen==null?null:r.revenue_yen-(r.material_yen??0)-(r.lab_yen??0)-(r.direct_labor_yen??0);
+    h+=`<tr><td>直接費控除後利益</td>${rows.map(r=>`<td>${fmt(dp(r))}</td>`).join("")}</tr>`;
+    h+=`<tr><td>時間当たり売上</td>${rows.map(r=>`<td>${fmt(ratio(r.revenue_yen,r.chair_minutes)*60)}</td>`).join("")}</tr>`;
+    h+=`<tr><td>時間当たり利益</td>${rows.map(r=>`<td>${fmt(ratio(dp(r),r.chair_minutes)*60)}</td>`).join("")}</tr>`;
+    h+=`<tr><td>成約率（契約÷見積）</td>${rows.map(r=>`<td>${pct(ratio(r.contracts,r.estimates))}</td>`).join("")}</tr>`;
+    document.getElementById("cat-actual").innerHTML=h+`</tbody></table></div><div class="note">成約率は同一コホートでの追跡が前提。保留と辞退は分けて記録。成約率のみで人事評価をしない。</div>`;
+  }
+  const saved=JSON.parse(localStorage.getItem(LS.sim+CUR)||"{}");
+  document.getElementById("cat-inputs").innerHTML=SIMF.map(([k,l,suf])=>`<div><label>${l}${k==="price"?c.unit+"）":""}</label><input type="number" data-k="${k}" value="${saved[k]??""}" placeholder="未入力"></div>`).join("");
+  catRun();
+}
+function catRun(){
+  const o={}; document.querySelectorAll("#cat-inputs input").forEach(i=>o[i.dataset.k]=i.value===""?null:Number(i.value));
+  localStorage.setItem(LS.sim+CUR,JSON.stringify(o));
+  const u=CATS[CUR].unit;
+  const direct = o.price==null? null : o.price-(o.material??0)-(o.lab??0)-(o.labor!=null&&o.minutes!=null? o.labor*o.minutes/60:0);
+  const perH = (x)=> x==null||!o.minutes? null : x/o.minutes*60;
+  const contracts = o.consult==null||o.propose==null||o.close==null? null : o.consult*o.propose/100*o.close/100;
+  const out=document.getElementById("cat-out");
+  out.innerHTML=`<div><span>直接費控除後利益（／${u}）</span><b>${direct==null?"—":fmt(direct)+"円"}</b></div><div><span>直接費率</span><span>${o.price? pct(1-direct/o.price):"—"}</span></div><div><span>時間当たり売上</span><b>${perH(o.price)==null?"—":fmt(perH(o.price))+"円"}</b></div><div><span>時間当たり利益（直接費控除後）</span><b>${perH(direct)==null?"—":fmt(perH(direct))+"円"}</b></div><div><span>月間契約数（相談×提案率×成約率）</span><b>${contracts==null?"—":fmt(contracts,1)}</b></div><div><span>月間契約額</span><b>${contracts==null||o.price==null?"—":man(contracts*o.price)}</b></div><div><span>月間直接費控除後利益</span><b>${contracts==null||direct==null?"—":man(contracts*direct)}</b></div><div class="note" style="display:block">間接費（家賃・共通人件費等）は別管理。参考：保険を含む医院全体の1時間あたり売上は予約・勤務データ取得後に算出。</div>`;
+  const fn=document.getElementById("c-funnel");
+  if(o.consult==null||o.propose==null||o.close==null){ fn.innerHTML=""; return; }
+  const st=[["相談",o.consult],["提案",o.consult*o.propose/100],["契約",contracts]];
+  fn.innerHTML=hbar(st.map(([l,x])=>({label:l,v:x})),{diverging:false,fmtV:x=>fmt(x,1)+"件"});
+}
+
+// ---------- 課題・確認事項・手順 ----------
+function renderIssues(){
+  const ak=actualMonths(), ck=clinMonths(); const box=document.getElementById("issues");
+  if(!ak.length){ box.innerHTML=empty("月次データ未取込"); }
+  else{
+    const I=[];
+    // 1 役員報酬と分岐点
+    const offMonths=ak.filter(k=>v(k,"medical_profit_kJPY")<0);
+    I.push({lv:"high",t:"役員報酬改定後、月商が損益分岐点を下回っている",b:`役員報酬が月${man(BASE.off)}になった月以降、医業利益は${offMonths.map(k=>mLabel(k)+" "+fmt(v(k,"medical_profit_kJPY"))+"千円").join("、")}。固定費は月約${man(BASE.fx+BASE.off)}、簡易損益分岐点は約${man((BASE.fx+BASE.off)/(1-BASE.vr))}に対し、実績の月平均医業収益は${man(BASE.avg)}。${(()=>{const bp=(BASE.fx+BASE.off)/(1-BASE.vr);const over=ak.filter(k=>v(k,"accounting_revenue_kJPY")*1000>=bp);return over.length?"分岐点を超えた月は"+over.map(k=>mLabel(k)+"（"+man(v(k,"accounting_revenue_kJPY")*1000)+"）").join("、")+"のみで、その月も"+(over.some(k=>v(k,"medical_profit_kJPY")<0)?"技工費等の変動で赤字":"黒字")+"。":"分岐点を超えた月はない。";})()}役員報酬控除前では利益率${pct((BASE.mp+sum(ak,"officer_pay_kJPY")*1000)/BASE.rev,0)}と診療自体の収益力は高い。役員報酬水準と必要売上の整合（税務上の判断を含む）は経営判断・税理士確認事項。`});
+    // 2 9月自費
+    const s8=v("2026-08","selfpay_clinical_kJPY"), s9=v("2026-09","selfpay_clinical_kJPY");
+    if(s8!=null&&s9!=null) I.push({lv:"high",t:"9月の自費収入が急減（前年同月も下回る）",b:`9月自費 ${fmt(s9)}千円は8月 ${fmt(s8)}千円から${fmt(s8-s9)}千円減、前年9月（${fmt(v("2026-09","prior_selfpay_kJPY"))}千円）比 ${sgn(s9/v("2026-09","prior_selfpay_kJPY")-1)}で5か月中唯一の前年割れ。自費率も${pct(s9/v("2026-09","clinical_revenue_kJPY"))}に低下。インプラント・矯正・補綴のどれが減ったか、契約の時期ずれか契約自体の減少かは未確認。分野別明細と契約管理表で特定が必要。`});
+    // 3 初診
+    const nv=sum(ck,"initial_visits"), pnv=sum(ck,"prior_initial_visits");
+    I.push({lv:"high",t:"初診が前年割れ（再来の増加で売上を伸ばしている構造）",b:`初診 ${fmt(nv)}人（前年 ${fmt(pnv)}人、${sgn(nv/pnv-1)}）。9月は${fmt(v("2026-09","initial_visits"))}人（前年${fmt(v("2026-09","prior_initial_visits"))}人、${sgn(v("2026-09","initial_visits")/v("2026-09","prior_initial_visits")-1)}）。一方で診療人数は${sgn(sum(ck,"visits_reported")/sum(ck,"prior_visits_reported")-1)}。既存患者の管理が伸びている反面、将来の自費相談の入口が細っている可能性。地域・来院経路・媒体別データで原因を確認する。`});
+    // 4 技工
+    I.push({lv:"",t:"外注技工費の月変動が大きい",b:`技工費は月${fmt(Math.min(...ak.map(k=>v(k,"lab_kJPY"))))}〜${fmt(Math.max(...ak.map(k=>v(k,"lab_kJPY"))))}千円。7月は${fmt(v("2026-07","lab_kJPY"))}千円で自費収入の${pct(v("2026-07","lab_kJPY")/v("2026-07","accounting_selfpay_kJPY"))}。請求月と症例月のずれ、保険・自費の内訳、再製作の有無が未確認。原価は症例単位で集計する必要がある。`});
+    // 5 生産性
+    I.push({lv:"",t:"生産性は大きく向上、ただしチェア・人員の余力は未確認",b:`1日あたり人数 ${fmt(sum(ck,"visits_reported")/sum(ck,"days"),1)}人（前年 ${fmt(sum(ck,"prior_visits_reported")/sum(ck,"prior_days"),1)}人）、1日あたり点数 ${fmt(sum(ck,"insurance_points")/sum(ck,"days"))}点（前年 ${fmt(sum(ck,"prior_insurance_points")/sum(ck,"prior_days"))}点）。ユニット8台・衛生士3名の体制で、どこまで伸ばせるか（稼働率・キャンセル・待ち日数）はアポツールのデータで確認する。`});
+    // 6 財務
+    if(DET&&DET.bs_2026_09) I.push({lv:"",t:"借入依存と手元資金",b:`9月末現預金 ${man(DET.bs_2026_09.cash_yen)}は役員報酬込み固定費の約${fmt(DET.bs_2026_09.cash_yen/(BASE.fx+BASE.off),1)}か月分。長期借入 ${man(DET.bs_2026_09.long_term_debt_yen)}、自己資本比率 ${pct(DET.bs_2026_09.net_assets_yen/DET.bs_2026_09.total_assets_yen)}。返済予定が未取得のため、資金繰り上の分岐点（利益＋減価償却−元本返済）は未算出。短期借入のマイナス残高も確認が必要。`});
+    I.push({lv:"",t:"医業外損益で経常利益が医業利益を上回る",b:`5か月累計で経常利益が医業利益を約${man(DET?DET.ordinary_profit_yen-DET.medical_profit_yen:(sum(ak,"ordinary_profit_kJPY")-sum(ak,"medical_profit_kJPY"))*1000)}上回る（8月は医業赤字でも経常黒字）。医業外収益の内容（補助金・受取利息・雑収入等）と継続性は未確認。`});
+    box.innerHTML=I.map(x=>`<div class="issue ${x.lv}"><h3>${esc(x.t)}</h3><div class="note">${esc(x.b)}</div></div>`).join("");
+  }
+  const Q=[
+    "診療実績推移表の「人数」（visits_reported）と「件数」（claims）の定義（延べ来院数／レセプト件数か）",
+    "9月自費減少の内訳（インプラント・成人矯正・小児矯正・補綴・その他）と契約時期のずれの有無",
+    "初診減少の原因（新規予約の取り方、媒体、地域、紹介、受付対応、キャパシティ制限）",
+    "役員報酬の改定の位置づけ。今後の水準と、役員の診療労働をどう原価に反映するか",
+    "短期借入金の帳簿残高がマイナス"+(DET&&DET.bs_2026_09?"（"+fmt(DET.bs_2026_09.short_term_debt_book_yen)+"円）":"")+"である理由と、実際の借入残高・返済予定表",
+    "医業外収益（経常利益−医業利益"+(DET?" 約"+man(DET.ordinary_profit_yen-DET.medical_profit_yen):"")+"）の内容と継続性",
+    "外注技工費の保険・自費内訳、請求月と装着月の対応、再製作の件数",
+    "設備関係費に減価償却が含まれる前提（内訳合計が医業費用と一致することから判断）と、広告・支払手数料がその他経費の内数かどうか",
+    "支払手数料のうちカード・分割決済など売上に比例する部分（変動費に入れるか）",
+    "年間目標（売上・利益・自費率・初診数）の有無。未確定なら設定の時期",
+    "自費の会計計上基準（契約時／入金時／治療進捗）と前受・未収の管理方法",
+    "10月・11月の月次試算表と診療実績表の提供時期",
+  ];
+  document.getElementById("questions").innerHTML=Q.map(q=>`<li>${esc(q)}</li>`).join("");
+  const S=[
+    ["今月","10〜11月の月次CSV（同じ列）と試算表を追加し、7月以降の赤字傾向が続くか確認"],
+    ["今月","WiseStaffの2026年5〜9月 処置別件数・点数・自費金額を取得し、9月自費減の分野を特定"],
+    ["今月","自費契約管理表（インプラント・成人矯正・小児矯正・補綴）を分野別CSV形式に整える：相談→提案→見積→契約→開始、保留・辞退を区別"],
+    ["来月","アポツール2026年9月の予約CSV（内容・担当・予約時間・状態・キャンセル）と勤務時間で、チェア稼働率・人員配置後稼働率を算出"],
+    ["来月","価格表・材料費・技工料金表を取得し、分野別の症例利益・時間当たり利益を確定（シミュレーターの仮定を実績に置き換え）"],
+    ["2か月目","初診の地域（木津川市・精華町・奈良市）・来院経路・媒体別獲得単価、予防のリコール継続率を集計"],
+    ["2か月目","借入返済予定表から資金繰り上の分岐点を算出。年間目標を設定し、予測と目標を分けて表示"],
+    ["毎月","月次CSVに1行追加→本ダッシュボードで読込→照合チェック→課題の更新。ChatGPT側とも同じCSVを共有"],
+  ];
+  document.getElementById("steps").innerHTML=S.map(([w,t])=>`<li><span class="tag">${w}</span> ${esc(t)}</li>`).join("");
+}
+
+// ---------- データ ----------
+function renderData(){
+  const ak=actualMonths(); const hdr=M.__header||[];
+  const miss=MCOLS.filter(c=>!hdr.includes(c));
+  document.getElementById("m-check").innerHTML = hdr.length? `読込元：${SRC.m}。実績月：${ak.map(mLabel).join("、")||"なし"}。${miss.length?`<span class="down">不足列：${miss.join(", ")}</span>`:"必要な列はすべてあります。"}` : "未読込";
+  const rc=document.getElementById("recon");
+  if(DET && ak.length){ const L=[["会計医業収益","accounting_revenue_kJPY","acct_revenue_yen"],["自費（会計）","accounting_selfpay_kJPY","acct_selfpay_yen"],["医業費用","medical_expenses_kJPY","medical_expenses_yen"],["医業利益","medical_profit_kJPY","medical_profit_yen"],["経常利益","ordinary_profit_kJPY","ordinary_profit_yen"],["役員報酬","officer_pay_kJPY","officer_pay_yen"]];
+    rc.innerHTML=`<table><thead><tr><th>項目</th><th>月次合計（千円→円）</th><th>円単位累計</th><th>差</th></tr></thead><tbody>${L.map(([l,a,b])=>{const x=sum(ak,a)*1000,y=DET[b];return `<tr><td>${l}</td><td>${fmt(x)}</td><td>${fmt(y)}</td><td class="${Math.abs(x-y)>10000?'down':''}">${fmt(x-y)}</td></tr>`;}).join("")}</tbody></table><div class="note">円単位累計の対象：${esc(DET.source||"")}</div>`;
+  } else rc.innerHTML=empty("月次データと累計明細の両方が必要");
+  document.getElementById("dataStatus").textContent=`月次：${SRC.m}（実績 ${ak.length}か月${ak.length?"："+mLabel(ak[0])+"〜"+mLabel(ak[ak.length-1]):""}）／累計明細：${SRC.d}／分野別：${SRC.t}`;
+}
+
+// ---------- イベント ----------
+function renderAll(){ loadAll(); computeBase(); renderSummary(); renderMonthly(); renderCost(); simInit(); renderTreat(); renderIssues(); renderData(); }
+document.getElementById("nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b)); document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+b.dataset.t)); });
+["s-rev","s-off","s-vr","s-fx","s-fc","d-days","d-ppd","d-unit","d-sr"].forEach(id=>document.getElementById(id).addEventListener("input",simRun));
+document.getElementById("s-reset").addEventListener("click",simInit);
+document.getElementById("cat-pills").addEventListener("click",e=>{ const b=e.target.closest("[data-c]"); if(!b) return; CUR=b.dataset.c; renderTreat(); });
+document.getElementById("cat-inputs").addEventListener("input",catRun);
+function readFile(input,key,after){ input.addEventListener("change",()=>{ const f=input.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ let t=r.result; if(key===LS.d){ try{JSON.parse(t);}catch(e){alert("JSONの形式が正しくありません");return;} } localStorage.setItem(key,t); renderAll(); after&&after(); }; r.readAsText(f,"utf-8"); }); }
+readFile(document.getElementById("f-monthly"),LS.m); readFile(document.getElementById("f-treat"),LS.t); readFile(document.getElementById("f-detail"),LS.d);
+function dl(name,text){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+text],{type:"text/csv"})); a.download=name; a.click(); }
+document.getElementById("dl-mtpl").onclick=()=>dl("monthly_template.csv",MCOLS.join(",")+"\n");
+document.getElementById("dl-ttpl").onclick=()=>dl("treatment_template.csv",TCOLS.join(",")+"\n"+Object.keys(CATS).map(c=>`2026-10,${c}`+",".repeat(TCOLS.length-2)).join("\n")+"\n");
+document.getElementById("clr").onclick=()=>{ if(!confirm("この端末に読み込んだデータを消去します（同梱データに戻ります）")) return; [LS.m,LS.t,LS.d].forEach(k=>localStorage.removeItem(k)); renderAll(); };
+renderAll();
+</script>
+</body>
+</html>

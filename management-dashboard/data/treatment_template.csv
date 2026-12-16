@@ -1,0 +1,6 @@
+month,category,targets,proposals,consultations,estimates,contracts,on_hold,declined,starts,completions,units,revenue_yen,material_yen,lab_yen,direct_labor_yen,chair_minutes,note
+2026-09,インプラント,,,,,,,,,,,,,,,,units=埋入本数
+2026-09,成人矯正,,,,,,,,,,,,,,,,
+2026-09,小児矯正,,,,,,,,,,,,,,,,
+2026-09,自費補綴,,,,,,,,,,,,,,,,units=装着歯数
+2026-09,予防,,,,,,,,,,,,,,,,targets=管理患者数 / starts=月間来院数 / completions=次回予約あり
